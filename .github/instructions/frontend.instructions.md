@@ -227,9 +227,9 @@ export const useWorksContext = () => {
 
 ```tsx
 /** リスト描画の各アイテムは親の再レンダリングで不要な更新が生じるため memo でラップする */
-export const WorkCard = React.memo(({ title, image, link }: Props) => {
+export function WorkCard({ title, image, link }: Props) => {
   return <Card>...</Card>;
-});
+};
 ```
 
 ### useMemo
