@@ -7,6 +7,8 @@ import {
 } from 'three';
 
 import { type WORK_WORLD_SECTION_MAP } from '@/constants/workThreeD';
+import type { WorkControl } from '@/types/api';
+import type { CameraFrame } from '@/utils/world/work/framing';
 
 /** Common 3D Types */
 /**
@@ -47,35 +49,6 @@ export type ModelChildren = Array<
   PerspectiveCamera | Mesh | PointLight | Object3D
 >;
 
-/** Camera Types */
-/**
- * カメラのビューポートオフセット。
- * Three.js の `Camera.setViewOffset` に渡すパラメータを Plain Object で保持する。
- */
-export type ViewOffset = {
-  /** ビューポート全体の幅（px） */
-  fullWidth: number;
-
-  /** ビューポート全体の高さ（px） */
-  fullHeight: number;
-
-  /** オフセット始点の X 座標（px） */
-  x: number;
-
-  /** オフセット始点の Y 座標（px） */
-  y: number;
-
-  /** レンダリング領域の幅（px） */
-  width: number;
-
-  /** レンダリング領域の高さ（px） */
-  height: number;
-};
-
-/**
- * カメラの基本パラメータ。
- * シーン内の各セクションやブレークポイントごとのカメラ状態を保持する。
- */
 export type CameraParams = {
   /** カメラの初期位置座標 */
   position: Position;
@@ -83,8 +56,7 @@ export type CameraParams = {
   /** カメラの初期回転角 */
   rotation: Rotation;
 
-  /** カメラのビューポートオフセット設定 */
-  viewOffset: ViewOffset;
+  frame?: CameraFrame;
 };
 
 /** Work World Specific Types */
@@ -142,8 +114,7 @@ export type ControlCameraConfig = {
   /** カメラの目標回転角 */
   rotation: Rotation;
 
-  /** カメラのビューポートオフセット設定 */
-  viewOffset: ViewOffset;
+  frame?: CameraFrame;
 };
 
 /** `ControlCameraConfig` の配列型。Controls セクションのカメラ設定リスト。 */
@@ -158,7 +129,7 @@ export type GenerateControlsResult = {
   /** GLB 数値インデックス順のカメラ設定リスト */
   configs: ControlCameraConfigs;
   /** configs と同順にソートされた Controls データリスト */
-  sortedControls: import('@/types/api').WorkControl[];
+  sortedControls: WorkControl[];
 };
 
 /** Debug Types */

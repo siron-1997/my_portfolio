@@ -1,4 +1,5 @@
 :root {
+  --header-height: 65px;
   --background: #ffffff;
   --foreground: #171717;
   --text-normal: #ffffff;
@@ -43,6 +44,18 @@ body {
   box-sizing: border-box;
   padding: 0;
   margin: 0;
+}
+
+/* 通常ページだけを伸ばし、3Dのスクロール終点は変更しない。 */
+body:not(:has([id='3d-page-header'])) {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+body > main {
+  flex: 1 0 auto;
 }
 
 main {
@@ -108,7 +121,7 @@ p {
 }
 
 .top_container {
-  margin-top: 65px !important;
+  margin-top: var(--header-height) !important;
 }
 
 .container {
@@ -139,13 +152,21 @@ p {
   height: auto !important;
 }
 
+.content {
+  max-width: 100%;
+}
+
 .card {
   transform: scale(1, 1);
-  transition: all 0.5s !important;
+  transition:
+    transform 0.3s,
+    box-shadow 0.3s !important;
 }
-.card:hover {
-  transform: scale(1.05, 1.05);
-  box-shadow: 15px 15px 40px 2px rgba(0, 0, 0, 0.25);
+@media (hover: hover) {
+  .card:hover {
+    transform: translateY(-4px);
+    box-shadow: 15px 15px 40px 2px rgba(0, 0, 0, 0.25);
+  }
 }
 
 .card_paragraph {
@@ -201,8 +222,8 @@ p {
     padding: 60px 0;
   }
 
-  .top_container {
-    margin-top: 70px !important;
+  :root {
+    --header-height: 70px;
   }
 
   .shadow_container {

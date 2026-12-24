@@ -25,71 +25,35 @@ export const WORK_WORLD_SECTION_MAP = {
 
 /** セクションカメラのブレークポイント設定 */
 export const WORK_WORLD_SECTION_CAMERA_BREAKPOINTS = [
-  { min: -Infinity, max: BREAK_POINTS.XS, prefix: /^Cam_BP_XS_(.+)_0(_.+)?$/ },
-  {
-    min: BREAK_POINTS.XS,
-    max: BREAK_POINTS.SM,
-    prefix: /^Cam_BP_SM_(.+)_0(_.+)?$/,
-  },
-  {
-    min: BREAK_POINTS.SM,
-    max: BREAK_POINTS.LG,
-    prefix: /^Cam_BP_LG_(.+)_0(_.+)?$/,
-  },
-  {
-    min: BREAK_POINTS.LG,
-    max: BREAK_POINTS.XL,
-    prefix: /^Cam_BP_XL_(.+)_0(_.+)?$/,
-  },
-  {
-    min: BREAK_POINTS.XL,
-    max: BREAK_POINTS['2XL'],
-    prefix: /^Cam_BP_2XL_(.+)_0(_.+)?$/,
-  },
-  {
-    min: BREAK_POINTS['2XL'],
-    max: Infinity,
-    prefix: /^Cam_BP_3XL_(.+)_0(_.+)?$/,
-  },
-] as const;
-
-/** ビューワーモード切り替え用カメラのブレークポイント設定 */
-export const WORK_WORLD_VIEWER_TOGGLE_CAMERA_BREAKPOINTS = [
   {
     min: -Infinity,
     max: BREAK_POINTS.XS,
-    prefix: /^Cam_BP_XS(_Offset)?_Sec2_0$/,
-    zoom: -18,
+    prefix: /^Cam_BP_XS_Sec[123]_\d+(_.+)?$/,
   },
   {
     min: BREAK_POINTS.XS,
     max: BREAK_POINTS.SM,
-    prefix: /^Cam_BP_SM(_Offset)?_Sec2_0$/,
-    zoom: -2.5,
+    prefix: /^Cam_BP_SM_Sec[123]_\d+(_.+)?$/,
   },
   {
     min: BREAK_POINTS.SM,
     max: BREAK_POINTS.LG,
-    prefix: /^Cam_BP_LG(_Offset)?_Sec2_0$/,
-    zoom: 1,
+    prefix: /^Cam_BP_LG_Sec[123]_\d+(_.+)?$/,
   },
   {
     min: BREAK_POINTS.LG,
     max: BREAK_POINTS.XL,
-    prefix: /^Cam_BP_XL(_Offset)?_Sec2_0$/,
-    zoom: 2,
+    prefix: /^Cam_BP_XL_Sec[123]_\d+(_.+)?$/,
   },
   {
     min: BREAK_POINTS.XL,
     max: BREAK_POINTS['2XL'],
-    prefix: /^Cam_BP_2XL(_Offset)?_Sec2_0$/,
-    zoom: 1.0,
+    prefix: /^Cam_BP_2XL_Sec[123]_\d+(_.+)?$/,
   },
   {
     min: BREAK_POINTS['2XL'],
     max: Infinity,
-    prefix: /^Cam_BP_3XL(_Offset)?_Sec2_0$/,
-    zoom: 0.6,
+    prefix: /^Cam_BP_3XL_Sec[123]_\d+(_.+)?$/,
   },
 ] as const;
 
@@ -130,38 +94,14 @@ export const DEFAULT_SECTION_CAMERA_PARAMS: WorkWorldSectionsCameraParams = {
   portal: {
     position: { x: 0, y: 0, z: 0 },
     rotation: { x: 0, y: 0, z: 0 },
-    viewOffset: {
-      fullWidth: 0,
-      fullHeight: 0,
-      x: 0,
-      y: 0,
-      width: 0,
-      height: 0,
-    },
   },
   introduction: {
     position: { x: 0, y: 0, z: 0 },
     rotation: { x: 0, y: 0, z: 0 },
-    viewOffset: {
-      fullWidth: 0,
-      fullHeight: 0,
-      x: 0,
-      y: 0,
-      width: 0,
-      height: 0,
-    },
   },
   controls: {
     position: { x: 0, y: 0, z: 0 },
     rotation: { x: 0, y: 0, z: 0 },
-    viewOffset: {
-      fullWidth: 0,
-      fullHeight: 0,
-      x: 0,
-      y: 0,
-      width: 0,
-      height: 0,
-    },
   },
 } as const;
 
@@ -169,24 +109,12 @@ export const DEFAULT_SECTION_CAMERA_PARAMS: WorkWorldSectionsCameraParams = {
 export const DEFAULT_VIEWER_TOGGLE_CAMERA_PARAMS: CameraParams = {
   position: { x: 0, y: 0, z: 0 },
   rotation: { x: 0, y: 0, z: 0 },
-  viewOffset: { fullWidth: 0, fullHeight: 0, x: 0, y: 0, width: 0, height: 0 },
-} as const;
-
-/** Controls カメラ用デフォルト ViewOffset */
-export const DEFAULT_CONTROLS_VIEW_OFFSET = {
-  fullWidth: 0,
-  fullHeight: 0,
-  x: 0,
-  y: 0,
-  width: 0,
-  height: 0,
 } as const;
 
 /** Controls カメラ用デフォルトパラメータ */
 export const DEFAULT_CONTROLS_CAMERA_PARAMS: CameraParams = {
   position: { x: 0, y: 0, z: 0 },
   rotation: { x: 0, y: 0, z: 0 },
-  viewOffset: { fullWidth: 0, fullHeight: 0, x: 0, y: 0, width: 0, height: 0 },
 } as const;
 
 /** ============================================
@@ -210,7 +138,7 @@ export const WORK_THREE_D_FINGER_PRESS_ICON_ALT = 'finger press' as const;
  * FingerPress コンポーネント（非ビュワーアクティブ時）に表示する。
  */
 export const WORK_THREE_D_FINGER_PRESS_TEXT =
-  '「Start」をタップすると3Dビュワーモードが開始します。' as const;
+  'Start で操作開始。ドラッグ・矢印キーで回転、Home で視点を戻し、Esc で終了。' as const;
 
 /** ============================================
  *  ToggleButton
@@ -342,23 +270,11 @@ export const WORK_WORLD_ORBIT_CONTROLS = {
 /** 弧状補間の横バイアス強度（0=直線, 1=デフォルト） */
 export const CAMERA_ARC_BIAS = 0.3 as const;
 
-/** Controls → 元位置に戻るアニメーションの時間 (秒) */
-export const REVERSE_COMPLETE_DURATION = 2 as const;
-
-/** セクション ScrollTrigger スクラブ係数 */
-export const SECTION_ANIMATION_SCRUB = 0.7 as const;
-
-/** セクション補間アニメーションの時間 (秒) */
-export const SECTION_ANIMATION_DURATION = 0.7 as const;
+/** スクロールへの追従時間（秒） */
+export const SECTION_ANIMATION_SCRUB = 0.3 as const;
 
 /** Controls カメラ移動アニメーションの時間 (秒) */
 export const CONTROLS_ANIMATION_DURATION = 2 as const;
-
-/** Controls カメラ位置アニメーションの遅延 (秒) */
-export const CONTROLS_ANIMATION_DELAY = 0.5 as const;
-
-/** ビュワーモード開始時のカメラアニメーション時間 (秒) */
-export const VIEWER_TOGGLE_START_DURATION = 1.2 as const;
 
 /** ビュワーモード終了時のカメラアニメーション時間 (秒) */
 export const VIEWER_TOGGLE_END_DURATION = 1.2 as const;

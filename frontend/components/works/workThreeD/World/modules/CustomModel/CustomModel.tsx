@@ -55,6 +55,7 @@ const CustomModel = React.memo(
       <group name="import-model" scale={[1, 1, 1]}>
         {/* ナビゲーション */}
         <Navigations
+          disabled={!isStartControls}
           modelChildren={modelChildren}
           isNavigationVisible={isNavigationVisible}
           dispatch={dispatch}

@@ -25,7 +25,7 @@ const Loading = React.memo(
     if (!isLoading) return <></>;
 
     return (
-      <div className={s.page_loading}>
+      <div className={s.page_loading} role="status">
         <div className={s.page_loading_container}>
           {/* タイトル */}
           <div className={s.loading_text}>Loading...</div>

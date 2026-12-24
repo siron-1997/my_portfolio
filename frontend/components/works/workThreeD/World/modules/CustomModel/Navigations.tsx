@@ -18,13 +18,19 @@ type Props = {
 
   /** ナビゲーション表示フラグ */
   isNavigationVisible: boolean;
+  disabled: boolean;
 
   /** work 個別ページの状態 (3D) を更新する関数 */
   dispatch: Dispatch<WorkThreeDAction>;
 };
 
 const Navigations = React.memo(
-  ({ modelChildren, isNavigationVisible, dispatch }: Props): JSX.Element => {
+  ({
+    modelChildren,
+    isNavigationVisible,
+    disabled,
+    dispatch,
+  }: Props): JSX.Element => {
     /** ウィンドウ幅を取得 */
     const { width } = useWindowSize();
 
@@ -60,6 +66,7 @@ const Navigations = React.memo(
               style={{ zIndex: 600 }}
             >
               <NumberedCircled
+                disabled={disabled}
                 index={i}
                 sx={{
                   fontSize: width >= BREAK_POINTS.XS ? 15 : 13,

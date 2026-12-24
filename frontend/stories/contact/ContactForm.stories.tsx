@@ -66,7 +66,10 @@ const meta = {
 } satisfies Meta<typeof ContactForm>;
 
 export default meta;
-type Story = StoryObj<typeof meta>;
+// 各 render がラッパー内で必須 props と ref を生成する。
+type Story = StoryObj<Record<string, never>> & {
+  render: () => React.ReactElement;
+};
 
 /** フォームステップの状態型 */
 type ContactFormState = {

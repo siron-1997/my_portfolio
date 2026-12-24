@@ -8,7 +8,6 @@ import React, {
   Suspense,
   useCallback,
   useEffect,
-  useLayoutEffect,
   useState,
 } from 'react';
 import { createPortal } from 'react-dom';
@@ -19,7 +18,6 @@ import axios from 'axios';
 import { LevaPanel, useCreateStore } from 'leva';
 import { PCFShadowMap, ReinhardToneMapping } from 'three';
 
-import { Loading } from '@/components/common';
 import Experience from '@/components/home/World/Experience';
 import { Rain } from '@/components/home/World/modules';
 import { TIME_POINT_ENV_COLORS } from '@/constants/colors';
@@ -28,14 +26,13 @@ import {
   HOME_WORLD_CAMERA_FAR,
   HOME_WORLD_CAMERA_FOV,
   HOME_WORLD_CAMERA_NEAR,
-  HOME_WORLD_CANVAS_DPR,
   HOME_WORLD_WEATHER_FETCH_INTERVAL_MS,
 } from '@/constants/home';
 import { useGeolocation } from '@/hooks';
+import { useSceneQuality } from '@/hooks/useSceneQuality';
 import s from '@/styles/home.module.css';
 import { type OpenWeatherCurrentData } from '@/types/api';
 import { type TimePoint } from '@/types/api';
-import { disableScroll } from '@/utils';
 
 type Props = {
   /** portal セクション要素の参照 Ref */
@@ -53,8 +50,16 @@ const Perf = dynamic(() => import('r3f-perf').then((mod) => mod.Perf), {
   ssr: false,
 });
 
+function SceneReady({ setReady }: { setReady: Props['setIsCanvasReady'] }) {
+  useEffect(() => {
+    setReady(true);
+  }, [setReady]);
+  return null;
+}
+
 const World = React.memo(
   ({ portalRef, isCanvasReady, setIsCanvasReady }: Props): JSX.Element => {
+    const { hidden, maxDpr, reduced } = useSceneQuality();
     /** 現在の天気データ */
     const [currentWeatherData, setCurrentWeatherData] =
       useState<OpenWeatherCurrentData | null>(null);
@@ -68,9 +73,6 @@ const World = React.memo(
 
     /** 時間帯（デフォルトは夜） */
     const [timePoint, setTimePoint] = useState<TimePoint>('night');
-
-    /** 天気情報取得の実施フラグ */
-    const [hasWeatherFetched, setHasWeatherFetched] = useState<boolean>(false);
 
     /** 位置情報取得フック */
     const { coordinates, isPermissionHandled } =
@@ -94,10 +96,14 @@ const World = React.memo(
     /** 現在の天気情報を取得する処理 */
     const fetchCurrentWeatherData = useCallback(async (): Promise<void> => {
       try {
-        const res = await axios.post('/api/getCurrentWeather', {
-          latitude: coordinates.latitude,
-          longitude: coordinates.longitude,
-        });
+        const res = await axios.post(
+          '/api/getCurrentWeather',
+          {
+            latitude: coordinates.latitude,
+            longitude: coordinates.longitude,
+          },
+          { timeout: 8000 },
+        );
         /** 取得に成功したとき */
         if (res.data.success) {
           setCurrentWeatherData(res.data.data.data);
@@ -109,8 +115,6 @@ const World = React.memo(
       } catch (error) {
         /** 取得中にエラーが発生した場合の処理 */
         if (IS_DEV) console.error('current weather data error', error);
-      } finally {
-        setHasWeatherFetched(true);
       }
     }, [coordinates.latitude, coordinates.longitude]);
 
@@ -128,26 +132,17 @@ const World = React.memo(
       return () => clearInterval(intervalId);
     }, [isPermissionHandled, fetchCurrentWeatherData]);
 
-    /**  天気取得・Canvas 初期化いずれかが未完了の間スクロールを禁止する */
-    useLayoutEffect(() => {
-      return disableScroll(!hasWeatherFetched || !isCanvasReady);
-    }, [hasWeatherFetched, isCanvasReady]);
-
-    /** 天気情報取得前はローディングを表示 */
-    if (!hasWeatherFetched) return <Loading isLoading scrollLock={false} />;
-
+    // 位置情報や天気を待たず、既定の空で描画を開始する。
     return (
       <>
-        {/* Canvas の準備が完了していない場合もローディングを表示 */}
-        {!isCanvasReady && <Loading isLoading scrollLock={false} />}
-
         {/** 開発環境のみ Leva デバッグパネルを表示。ヘッダー高さ分を下にオフセット */}
         {IS_DEV &&
           createPortal(
             <LevaPanel
+              collapsed
               store={levaStore}
               titleBar={{ position: { x: 0, y: 70 } }}
-              theme={{ sizes: { rootWidth: '380px' } }}
+              theme={{ sizes: { rootWidth: 'min(380px, 90vw)' } }}
             />,
             document.body,
           )}
@@ -155,7 +150,8 @@ const World = React.memo(
         <div className={s.home_world}>
           <Canvas
             shadows={{ type: PCFShadowMap }}
-            dpr={HOME_WORLD_CANVAS_DPR}
+            dpr={[1, maxDpr]}
+            frameloop={hidden ? 'never' : 'always'}
             gl={{
               antialias: true,
               toneMapping: ReinhardToneMapping,
@@ -171,7 +167,6 @@ const World = React.memo(
               /** 時間帯に応じて背景色を設定 */
               background: TIME_POINT_ENV_COLORS[timePoint].background,
             }}
-            onCreated={() => setIsCanvasReady(true)}
           >
             {/** 開発環境のみパフォーマンスモニターを表示。ヘッダー高さ分を下にオフセット */}
             {IS_DEV && (
@@ -182,6 +177,7 @@ const World = React.memo(
             )}
 
             <Suspense fallback={null}>
+              <SceneReady setReady={setIsCanvasReady} />
               <Experience
                 portalRef={portalRef}
                 currentWeatherData={currentWeatherData}
@@ -195,7 +191,7 @@ const World = React.memo(
           </Canvas>
 
           {/* 雨 - メイン Canvas 初期化後にマウントし、Leva パネル内の制御グループが最下部に表示されることを保証する */}
-          {isCanvasReady && (
+          {isCanvasReady && !hidden && !reduced && (
             <Rain
               currentWeatherData={effectiveWeatherData ?? currentWeatherData}
               levaStore={levaStore}

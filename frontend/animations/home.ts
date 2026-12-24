@@ -72,7 +72,7 @@ type RigCameraAnimationProps = {
 
 /**
  * Portal アニメーションの初期化処理
- * ページ表示時にタイトルが上からフェードインするアニメーションを設定する。
+ * 紹介文に重ならない距離でタイトルをフェードインする。
  *
  * @returns {gsap.Context} GSAP コンテキスト
  */
@@ -81,10 +81,14 @@ export const portalAnimation = ({
   portalRef,
 }: PortalAnimationProps): gsap.Context => {
   return gsap.context(() => {
-    gsap.fromTo(title, POWER2_OUT_OPACITY_TOP_MOVE.from, {
-      ...POWER2_OUT_OPACITY_TOP_MOVE.to,
-      delay: 1.5,
-    });
+    gsap.fromTo(
+      title,
+      { y: 8, opacity: 0.75 },
+      {
+        ...POWER2_OUT_OPACITY_TOP_MOVE.to,
+        duration: 0.6,
+      },
+    );
   }, portalRef);
 };
 

@@ -9,6 +9,7 @@ import { navigationVisibleAnimation } from '@/animations/workWorld';
 type Props = {
   /** 表示するインデックス番号 */
   index: number;
+  disabled?: boolean;
 
   /** MUI のインラインスタイル（位置・色などを外部から指定） */
   sx: SxProps<Theme>;
@@ -21,9 +22,15 @@ type Props = {
 };
 
 const NumberedCircled = React.memo(
-  ({ index, sx, onClick, isNavigationVisible }: Props): JSX.Element => {
+  ({
+    index,
+    sx,
+    onClick,
+    isNavigationVisible,
+    disabled,
+  }: Props): JSX.Element => {
     /** ナビゲーションの参照 Ref */
-    const ref = useRef<HTMLSpanElement | null>(null);
+    const ref = useRef<HTMLButtonElement | null>(null);
 
     useEffect(() => {
       if (!ref.current) return;
@@ -41,15 +48,25 @@ const NumberedCircled = React.memo(
 
     return (
       <Typography
-        component="span"
+        component="button"
+        type="button"
+        aria-label={`部位 ${index + 1} を表示`}
+        disabled={disabled || !isNavigationVisible}
         ref={ref}
         sx={{
+          color: 'white',
           ...sx,
           display: isNavigationVisible ? 'block' : 'none',
           lineHeight: 1.2,
           letterSpacing: 1,
           borderRadius: 8,
           cursor: 'pointer',
+          '&:disabled': {
+            cursor: 'not-allowed',
+            color: '#aaa',
+            borderColor: '#888',
+            pointerEvents: 'none',
+          },
           backgroundColor: 'rgb(0, 0, 0, 0.3)',
         }}
         onClick={onClick}

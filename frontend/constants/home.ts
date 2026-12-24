@@ -1264,9 +1264,6 @@ export const HOME_WORLD_MODELS_OFFSET_Y_DEFAULT = -0.5;
  *  Canvas / カメラ設定
  * ============================================ */
 
-/** Canvas のデバイスピクセル比レンジ */
-export const HOME_WORLD_CANVAS_DPR: [number, number] = [1, 2];
-
 /** カメラの FOV（視野角） */
 export const HOME_WORLD_CAMERA_FOV = 45;
 

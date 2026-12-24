@@ -1,4 +1,1 @@
-export {
-  getSectionsCameraParams,
-  getViwerToggleCameraParams,
-} from './getCameraParams';
+export { getSectionsCameraParams } from './getCameraParams';

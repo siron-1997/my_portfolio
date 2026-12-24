@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect } from 'react';
+import Link from 'next/link';
 
 import { List, Typography } from '@mui/material';
 import cn from 'classnames';
@@ -31,6 +32,7 @@ type Props = {
 
   /** 3Dモデルのロード中フラグ */
   isLoading: boolean;
+  disabled: boolean;
 
   /** work 個別ページの状態 (3D) を更新する関数 */
   dispatch: Dispatch<WorkThreeDAction>;
@@ -43,10 +45,12 @@ const Controls = React.memo(
     controlsRef,
     currentIndex,
     isLoading,
+    disabled,
     dispatch,
   }: Props): JSX.Element => {
     /** ウィンドウ幅の取得 */
-    const { width } = useWindowSize();
+    const { width, height } = useWindowSize();
+    const desktop = width >= BREAK_POINTS.SM && height >= 700;
 
     const rootClassNames = cn('root_container', s.controls);
 
@@ -59,7 +63,12 @@ const Controls = React.memo(
     );
 
     useEffect(() => {
-      if (!isLoading || !controlsRef.current) return;
+      if (
+        isLoading ||
+        !controlsRef.current ||
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      )
+        return;
 
       /** Controls セクションのアニメーションを初期化 */
       const ctx = controlsAnimation({
@@ -72,12 +81,13 @@ const Controls = React.memo(
       return () => {
         ctx.revert();
       };
-    }, [controlsRef, isLoading]);
+    }, [controlsRef, isLoading, desktop]);
 
     return (
       <div className={rootClassNames} id="controls" ref={controlsRef}>
         <Container>
-          <div>
+          <div data-panel={desktop ? 'list' : 'carousel'}>
+            <div data-frame="controls" aria-hidden="true" />
             <section className={s.work_shadow}>
               {/* タイトル */}
               <Typography component="h2" variant="h2">
@@ -88,30 +98,26 @@ const Controls = React.memo(
               <Typography component="p" variant="p" sx={{ maxWidth: 650 }}>
                 {content.controls_description}
               </Typography>
+              {content.slug === '3d/rc_plane' && (
+                <Link className={s.nextProject} href="/works/symphony">
+                  次の作品　Symphony →
+                </Link>
+              )}
             </section>
 
-            {/* デバイス幅がSM以上の場合に表示 */}
+            {/* 一覧を表示できる画面 */}
             <div
               id="contents-pc"
               className={s.controls_contents_pc}
-              style={{ display: width! >= BREAK_POINTS.SM ? 'flex' : 'none' }}
+              style={{ display: desktop ? 'flex' : 'none' }}
             >
-              <List
-                sx={{
-                  width: 350,
-                  padding: 0,
-                  mt:
-                    width! >= BREAK_POINTS.SM && width! < BREAK_POINTS.LG
-                      ? 6
-                      : width! >= BREAK_POINTS.LG
-                        ? 7
-                        : 0,
-                }}
-              >
+              <List disablePadding>
                 {controls.map((item: WorkControl, i: number) => (
                   <ControlItems
+                    disabled={disabled}
                     key={i}
                     index={i}
+                    selected={currentIndex === i}
                     title={item.title}
                     description={item.description}
                     className={`${s.control_list} ${currentIndex === i && s.current}`}
@@ -121,24 +127,25 @@ const Controls = React.memo(
               </List>
             </div>
 
-            {/* デバイス幅がSM未満の場合に表示 */}
+            {/* 小型・低い画面 */}
             <div
               id="contents-mb"
               className={s.controls_contents_mb}
-              style={{ display: width! < BREAK_POINTS.SM ? 'flex' : 'none' }}
+              style={{ display: desktop ? 'none' : 'flex' }}
             >
-              <List
-                sx={{ width: width! > BREAK_POINTS.LG ? 350 : 300 }}
-                id="controls-mb-text"
-              >
+              <List disablePadding id="controls-mb-text" aria-live="polite">
                 {controls.map((item: WorkControl, i: number) => (
                   <ControlItems
+                    disabled={disabled}
                     key={i}
                     index={i}
+                    selected={currentIndex === i}
                     title={item.title}
                     description={item.description}
                     className={`${s.control_list} ${s.work_shadow} ${currentIndex === i && s.current}`}
-                    style={{ display: currentIndex === i ? 'flex' : 'none' }}
+                    style={{
+                      visibility: currentIndex === i ? 'visible' : 'hidden',
+                    }}
                     onClick={handleClick}
                   />
                 ))}
@@ -148,29 +155,43 @@ const Controls = React.memo(
               <List
                 sx={{
                   display: 'flex',
-                  gap: width! >= BREAK_POINTS.XS ? 2.3 : 1.6,
-                  margin: '0 auto 30px auto',
-                  padding: '8px 16px',
+                  gap: 'clamp(2px, 1vw, 12px)',
+                  margin: '0 auto',
+                  padding: '2px 0',
                 }}
                 id="controls-mb-carousel"
               >
-                {controls.map((_, i: number) => (
-                  <Typography
-                    key={i}
-                    component="span"
-                    sx={{
-                      width: width! >= BREAK_POINTS.XS ? 50 : 35,
-                      height: width! >= BREAK_POINTS.XS ? 6 : 8,
-                      borderRadius: 0.2,
-                      bgcolor:
-                        currentIndex === i
-                          ? APP_THEME_COLORS.navigation
-                          : APP_THEME_COLORS.text.dark,
-                      opacity: currentIndex === i ? 1 : 0.35,
-                      cursor: 'pointer',
-                    }}
-                    onClick={() => handleClick(i)}
-                  />
+                {controls.map((item, i: number) => (
+                  <li key={item.animation_name}>
+                    <Typography
+                      component="button"
+                      type="button"
+                      aria-label={item.title}
+                      disabled={disabled}
+                      aria-pressed={currentIndex === i}
+                      sx={{
+                        width: 44,
+                        height: 44,
+                        border: 0,
+                        display: 'block',
+                        position: 'relative',
+                        background: 'transparent',
+                        '&::after': {
+                          content: '""',
+                          display: 'block',
+                          height: 7,
+                          borderRadius: 0.2,
+                          bgcolor:
+                            currentIndex === i
+                              ? APP_THEME_COLORS.navigation
+                              : APP_THEME_COLORS.text.dark,
+                          opacity: currentIndex === i ? 1 : 0.35,
+                        },
+                        cursor: 'pointer',
+                      }}
+                      onClick={() => handleClick(i)}
+                    />
+                  </li>
                 ))}
               </List>
             </div>

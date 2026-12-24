@@ -37,13 +37,14 @@ import { type WorkCategory } from '@/types/api';
 type Props = {
   /** フィルタリング対象のカテゴリデータ配列 */
   data: WorkCategory[];
+  selectedCategories?: WorkCategory[];
 
   /** 選択されたカテゴリを更新する関数 */
   setSelectedCategories: Dispatch<SetStateAction<WorkCategory[]>>;
 };
 
 const CategoryFilter = React.memo(
-  ({ data, setSelectedCategories }: Props): JSX.Element => {
+  ({ data, selectedCategories, setSelectedCategories }: Props): JSX.Element => {
     /** カテゴリーフィルター参照 Ref */
     const ref = useRef<HTMLDivElement | null>(null);
 
@@ -146,6 +147,7 @@ const CategoryFilter = React.memo(
           onChange={handleChange}
           options={data}
           getOptionLabel={getOptionLabel}
+          value={selectedCategories}
           defaultValue={data}
           renderTags={renderTags}
           renderInput={renderInput}

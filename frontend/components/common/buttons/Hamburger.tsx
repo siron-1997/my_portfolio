@@ -16,32 +16,28 @@ type Props = {
   onOpen: () => void;
 };
 
-const Hamburger = React.memo(
-  ({ className, onOpen }: Props): JSX.Element => {
-    const classNames = cn(className, s.hamburger);
+const Hamburger = React.memo(({ className, onOpen }: Props): JSX.Element => {
+  const classNames = cn(className, s.hamburger);
 
-    return (
-      <div
-        className={classNames}
-        onClick={onOpen}
-        role="button"
-        tabIndex={0}
-        aria-label="メニューを開く"
-        onKeyDown={(e) => e.key === 'Enter' && onOpen()}
-      >
-        <Image
-          src={HAMBURGER_ICON_PATH}
-          alt="hamburger menu"
-          width={50}
-          height={50}
-          quality={1}
-          priority={true}
-          className={s.hamburger_icon}
-        />
-      </div>
-    );
-  },
-);
+  return (
+    <button
+      type="button"
+      className={classNames}
+      onClick={onOpen}
+      aria-label="メニューを開く"
+    >
+      <Image
+        src={HAMBURGER_ICON_PATH}
+        alt=""
+        width={50}
+        height={50}
+        quality={1}
+        priority={true}
+        className={s.hamburger_icon}
+      />
+    </button>
+  );
+});
 
 Hamburger.displayName = 'Hamburger';
 

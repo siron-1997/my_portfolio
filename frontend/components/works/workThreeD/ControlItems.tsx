@@ -10,6 +10,8 @@ import { WORK_THREE_D_UI_COLORS } from '@/constants/colors';
 type Props = {
   /** コントロールパネルの項目タイトル */
   title: string;
+  selected?: boolean;
+  disabled?: boolean;
 
   /** コントロールパネルの項目説明 */
   description: string;
@@ -30,6 +32,8 @@ type Props = {
 const ControlItems = React.memo(
   ({
     title,
+    selected,
+    disabled,
     description,
     index,
     className,
@@ -42,36 +46,50 @@ const ControlItems = React.memo(
       lineHeight: 1.2,
       letterSpacing: 1,
       borderRadius: 10,
-      cursor: 'pointer',
+      cursor: 'inherit',
       border: `2px solid ${WORK_THREE_D_UI_COLORS.borderDefault}`,
       backgroundColor: WORK_THREE_D_UI_COLORS.bgTransparent,
       padding: '2px 7px 3px 7px',
     };
 
     return (
-      <ListItem
-        className={className}
-        style={style}
-        onClick={() => onClick(index)}
-      >
-        {/* タイトル */}
-        <Typography
-          component="h5"
-          variant="h5"
-          sx={{ display: 'flex', alignItems: 'center', gap: 1, mr: 'auto' }}
+      <ListItem className={className} style={style}>
+        <button
+          type="button"
+          disabled={disabled}
+          aria-pressed={selected}
+          onClick={() => onClick(index)}
         >
-          {/* インデックス */}
-          <Typography component="span" sx={customStyles}>
-            {index + 1}
+          {/* タイトル */}
+          <Typography
+            component="span"
+            variant="h5"
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 1,
+              fontSize: 17,
+              lineHeight: 1.5,
+              mb: 0.5,
+            }}
+          >
+            {/* インデックス */}
+            <Typography component="span" sx={customStyles}>
+              {index + 1}
+            </Typography>
+
+            {title}
           </Typography>
 
-          {title}
-        </Typography>
-
-        {/* 説明文 */}
-        <Typography component="p" variant="p" sx={{ fontSize: 13, mr: 'auto' }}>
-          {description}
-        </Typography>
+          {/* 説明文 */}
+          <Typography
+            component="span"
+            variant="p"
+            sx={{ display: 'block', fontSize: 13, lineHeight: 1.5, m: 0 }}
+          >
+            {description}
+          </Typography>
+        </button>
       </ListItem>
     );
   },

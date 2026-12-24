@@ -101,7 +101,10 @@ const meta = {
 } satisfies Meta<typeof Introduction>;
 
 export default meta;
-type Story = StoryObj<typeof meta>;
+// 各 render がラッパー内で必須 props と ref を生成する。
+type Story = StoryObj<Record<string, never>> & {
+  render: () => React.ReactElement;
+};
 
 /**
  * Passive（初期状態）。モデルロード完了・ビュワー無効の状態。スクロール促進テキストが表示される。

@@ -64,6 +64,7 @@ const ControlsWithRef = ({
   const controlsRef = useRef<HTMLDivElement | null>(null);
   return (
     <Controls
+      disabled={false}
       content={sampleContent}
       controls={sampleControls}
       controlsRef={controlsRef}
@@ -116,7 +117,10 @@ const meta = {
 } satisfies Meta<typeof Controls>;
 
 export default meta;
-type Story = StoryObj<typeof meta>;
+// 各 render がラッパー内で必須 props と ref を生成する。
+type Story = StoryObj<Record<string, never>> & {
+  render: () => React.ReactElement;
+};
 
 /**
  * デフォルト（1 番目が選択済み）。モデルのロード完了後の状態。

@@ -95,7 +95,7 @@ export const controlsAnimation = ({
       gsap.fromTo(section, POWER2_OUT_OPACITY_TOP_MOVE.from, {
         ...POWER2_OUT_OPACITY_TOP_MOVE.to,
         ...getScrollTriggerOption({
-          delay: 0.4,
+          delay: 0.3,
           element: controlsChildElement,
           markers: false,
         }),
@@ -111,7 +111,7 @@ export const controlsAnimation = ({
         gsap.fromTo(list, POWER2_OUT_OPACITY_LEFT_MOVE.from, {
           ...POWER2_OUT_OPACITY_LEFT_MOVE.to,
           ...getScrollTriggerOption({
-            delay: 0.4,
+            delay: 0.3,
             element: list,
             markers: false,
           }),
@@ -124,11 +124,11 @@ export const controlsAnimation = ({
       const list = listMB.querySelector('#controls-mb-text');
 
       /** モバイル時に表示されるリストの要素が存在する場合、アニメーションを適用 */
-      if (list && list instanceof HTMLDivElement) {
+      if (list instanceof HTMLElement) {
         gsap.fromTo(list, POWER2_OUT_OPACITY_RIGHT_MOVE.from, {
           ...POWER2_OUT_OPACITY_RIGHT_MOVE.to,
           ...getScrollTriggerOption({
-            delay: 0.4,
+            delay: 0.3,
             element: list,
             markers: false,
           }),
@@ -141,7 +141,7 @@ export const controlsAnimation = ({
           {
             ...POWER2_OUT_OPACITY_TOP_MOVE.to,
             ...getScrollTriggerOption({
-              delay: 0.4,
+              delay: 0.3,
               element: listMB,
               markers: false,
             }),
@@ -163,6 +163,7 @@ export const introductionAnimation = ({
   ref,
 }: IntroductionProps): gsap.Context => {
   return gsap.context(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     /** トグルボタン要素を取得 */
     const toggleButton = section.querySelector('#toggle-button');
 
@@ -176,7 +177,7 @@ export const introductionAnimation = ({
     gsap.fromTo(title, POWER2_OUT_OPACITY_TOP_MOVE.from, {
       ...POWER2_OUT_OPACITY_TOP_MOVE.to,
       ...getScrollTriggerOption({
-        delay: 0.4,
+        delay: 0.3,
         element: section,
         markers: false,
       }),
@@ -186,7 +187,7 @@ export const introductionAnimation = ({
     gsap.fromTo(text, POWER2_OUT_OPACITY_TOP_MOVE.from, {
       ...POWER2_OUT_OPACITY_TOP_MOVE.to,
       ...getScrollTriggerOption({
-        delay: 0.4,
+        delay: 0.3,
         element: section,
         markers: false,
       }),
@@ -196,7 +197,7 @@ export const introductionAnimation = ({
     gsap.fromTo(toggleButton, POWER2_OUT_OPACITY_BOTTOM_MOVE.from, {
       ...POWER2_OUT_OPACITY_BOTTOM_MOVE.to,
       ...getScrollTriggerOption({
-        delay: 0.8,
+        delay: 0.3,
         element: section,
         markers: false,
       }),
@@ -212,9 +213,13 @@ export const introductionAnimation = ({
  */
 export const portalAnimation = ({ portal, ref }: PortalProps): gsap.Context => {
   return gsap.context(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      gsap.set(portal, { opacity: 1 });
+      return;
+    }
     gsap.fromTo(portal, POWER2_OUT_OPACITY_RIGHT_MOVE.from, {
       ...POWER2_OUT_OPACITY_RIGHT_MOVE.to,
-      delay: 1.5,
+      delay: 0,
     });
   }, ref);
 };
@@ -233,6 +238,7 @@ export const fingerPressAnimation = ({
   isFingerVisible,
 }: FingerPressProps): gsap.Context => {
   return gsap.context(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     /** 不透明度の設定 */
     const opacities = { point1: 0, point2: 0.85, point3: 0.4 };
 
@@ -265,41 +271,7 @@ export const fingerPressAnimation = ({
       if (isFingerVisible) imageAnimation.play();
     }
 
-    /** スクロールガイドアニメーション */
-    if (text) {
-      gsap
-        .timeline({})
-        .fromTo(
-          text,
-          { opacity: opacities.point1, y: 50 },
-          { opacity: opacities.point2, y: 0 },
-        )
-        .fromTo(
-          text,
-          { opacity: opacities.point2 - 0.15 },
-          {
-            opacity: opacities.point3,
-            duration: 1.2,
-            repeat: -1,
-            yoyoEase: true,
-            ease: 'none',
-          },
-        );
-
-      /** 矢印アイコンのアニメーション */
-      gsap.timeline({ paused: true }).fromTo(
-        text.children[1],
-        { y: 0 },
-        {
-          y: 20,
-          duration: 1.2,
-          delay: 1.2,
-          yoyo: true,
-          repeat: -1,
-          ease: 'none',
-        },
-      );
-    }
+    if (text) gsap.set(text, { opacity: 1 });
   }, ref);
 };
 
@@ -315,9 +287,9 @@ export const toggleButtonAnimation = ({
   viewerStatus,
 }: ToggleButtonProps): gsap.Context => {
   return gsap.context(() => {
-    let positionX = 0;
+    let positionX = -130;
     /** entering または active 時は End 側へスライド */
-    if (viewerStatus === 'entering' || viewerStatus === 'active') positionX = -130;
+    if (viewerStatus === 'entering' || viewerStatus === 'active') positionX = 0;
     gsap.to(bgButton, { x: positionX, duration: 0.2, ease: 'power1.out' });
   }, ref);
 };

@@ -49,7 +49,10 @@ const meta = {
 } satisfies Meta<typeof Portal>;
 
 export default meta;
-type Story = StoryObj<typeof meta>;
+// 各 render がラッパー内で必須 props と ref を生成する。
+type Story = StoryObj<Record<string, never>> & {
+  render: () => React.ReactElement;
+};
 
 /**
  * Canvas 準備完了。アニメーション初期化済みの通常表示。

@@ -164,3 +164,38 @@ export function computeLookAtQuaternion(
   const m = new Matrix4().lookAt(cameraPos, target, up);
   return new Quaternion().setFromRotationMatrix(m);
 }
+
+/** 視線の変化に沿って上方向を運び、GLBの始点と終点の回転差を補間する。 */
+export function createTrackingRotation(
+  positionAt: (t: number) => Vector3,
+  target: Vector3,
+  start: Quaternion,
+  end: Quaternion,
+) {
+  const steps = 96;
+  const frames = [computeLookAtQuaternion(positionAt(0), target)];
+  let prev = target.clone().sub(positionAt(0)).normalize();
+  for (let i = 1; i <= steps; i++) {
+    const dir = target
+      .clone()
+      .sub(positionAt(i / steps))
+      .normalize();
+    frames.push(
+      new Quaternion()
+        .setFromUnitVectors(prev, dir)
+        .multiply(frames[i - 1])
+        .normalize(),
+    );
+    prev = dir;
+  }
+  const from = frames[0].clone().invert().multiply(start);
+  const to = frames[steps].clone().invert().multiply(end);
+  const correction = new Quaternion();
+  return (t: number, out: Quaternion) => {
+    const u = t * steps,
+      i = Math.min(steps - 1, Math.floor(u));
+    out
+      .slerpQuaternions(frames[i], frames[i + 1], u - i)
+      .multiply(correction.slerpQuaternions(from, to, t));
+  };
+}

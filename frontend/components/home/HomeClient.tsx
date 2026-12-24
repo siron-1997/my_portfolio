@@ -1,17 +1,23 @@
 'use client';
 
 import React, { type JSX, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
 
 import { PageHeader } from '@/components/common';
+import SceneBoundary from '@/components/common/SceneBoundary';
 import Portal from '@/components/home/Portal';
 import Works from '@/components/home/Works';
-import { World } from '@/components/home/World';
+import type { WorkCard } from '@/services/portfolio';
 import s from '@/styles/home.module.css';
-import { type WorkSummary } from '@/types/api';
+
+const World = dynamic(
+  () => import('@/components/home/World').then((mod) => mod.World),
+  { ssr: false },
+);
 
 type Props = {
   /** 作品のサマリーリスト */
-  worksData: WorkSummary[];
+  worksData: WorkCard[];
 };
 
 const HomeClient = React.memo(({ worksData }: Props): JSX.Element => {
@@ -23,19 +29,27 @@ const HomeClient = React.memo(({ worksData }: Props): JSX.Element => {
 
   return (
     <>
-      <div className={s.world_container}>
-        {/* Home の 3D ワールド */}
-        <World
-          portalRef={ref}
-          isCanvasReady={isCanvasReady}
-          setIsCanvasReady={setIsCanvasReady}
-        />
-      </div>
+      <a className={s.skip} href="#works-title">
+        3D演出をスキップして作品へ
+      </a>
+      <SceneBoundary
+        ready={isCanvasReady}
+        title="Symphony"
+        description="天候や時間に応じて変化する3D空間です。"
+      >
+        <div className={s.world_container}>
+          {/* Home の 3D ワールド */}
+          <World
+            portalRef={ref}
+            isCanvasReady={isCanvasReady}
+            setIsCanvasReady={setIsCanvasReady}
+          />
+        </div>
 
-      <PageHeader id="3d-page-header" figcaptionClassName={s.figcaption}>
-        <Portal portalRef={ref} isCanvasReady={isCanvasReady} />
-      </PageHeader>
-
+        <PageHeader id="3d-page-header" figcaptionClassName={s.figcaption}>
+          <Portal portalRef={ref} isCanvasReady={isCanvasReady} />
+        </PageHeader>
+      </SceneBoundary>
       {/* 作品リスト */}
       <Works data={worksData} />
     </>

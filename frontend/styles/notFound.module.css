@@ -1,0 +1,60 @@
+main:has(> .message) {
+  display: grid;
+  place-items: center;
+}
+.message {
+  width: min(90%, 36rem);
+  padding: calc(var(--header-height) + 32px) 0 32px;
+  text-align: center;
+  text-wrap: balance;
+}
+.message .code {
+  color: #83eee7;
+  font-size: clamp(44px, 10svh, 96px);
+  font-weight: 700;
+  line-height: 1;
+  opacity: 1;
+}
+.message h1 {
+  margin: 16px 0 12px;
+  font-size: clamp(20px, 5vw, 32px);
+}
+.message nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 24px;
+}
+.message a {
+  padding: 12px 20px;
+  border: 1px solid #83eee7;
+  border-radius: 30px;
+  color: #83eee7;
+  font-weight: 700;
+}
+.message a:first-child {
+  background: #83eee7;
+  color: #151331;
+}
+.message a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.message a:focus-visible {
+  outline: 2px solid var(--navigation);
+  outline-offset: 4px;
+}
+
+@media (max-height: 420px) {
+  .message {
+    padding-block: calc(var(--header-height) + 12px) 12px;
+  }
+  .message h1 {
+    margin-block: 4px;
+    font-size: 22px;
+  }
+  .message nav {
+    margin-top: 12px;
+  }
+}

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { type JSX, useEffect } from 'react';
+import Link from 'next/link';
 
 import { portalAnimation } from '@/animations/home';
 import { HOME_PORTAL_TITLE } from '@/constants/home';
@@ -39,8 +40,25 @@ const Portal = React.memo(
 
     return (
       <div className={s.portal} ref={portalRef}>
-        <section>
+        <section className={s.hero}>
+          <p className={s.role}>
+            Junpei Oue <span>/</span> Creative Developer &amp; 3D Artist
+          </p>
           <h1 id="portal-title">{HOME_PORTAL_TITLE}</h1>
+          <p className={s.lead}>
+            彫刻で学んだ立体の見方を、
+            <wbr />
+            ブラウザで触れられる3D作品に。
+          </p>
+          <nav aria-label="作品とプロフィール">
+            <Link href="/works">
+              作品を見る <span aria-hidden="true">→</span>
+            </Link>
+            <Link href="/about">プロフィール</Link>
+          </nav>
+          <Link className={s.sky} href="/works/symphony">
+            この空と天気の関係を読む ↗
+          </Link>
         </section>
       </div>
     );

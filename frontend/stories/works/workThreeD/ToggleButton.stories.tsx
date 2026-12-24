@@ -61,7 +61,10 @@ const meta = {
 } satisfies Meta<typeof ToggleButton>;
 
 export default meta;
-type Story = StoryObj<typeof meta>;
+// 各 render がラッパー内で必須 props と ref を生成する。
+type Story = StoryObj<Record<string, never>> & {
+  render: () => React.ReactElement;
+};
 
 /**
  * Passive（初期状態）。「Start」ラベルを表示する。

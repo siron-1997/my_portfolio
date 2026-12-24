@@ -12,7 +12,7 @@ import FingerPress from '@/components/works/workThreeD/FingerPress';
 import ToggleButton from '@/components/works/workThreeD/ToggleButton';
 import s from '@/styles/workThreeD.module.css';
 import { type WorkDetail } from '@/types/api';
-import { type ViewerStatus,type WorkThreeDAction } from '@/types/contexts';
+import { type ViewerStatus, type WorkThreeDAction } from '@/types/contexts';
 
 type Props = {
   /** 表示する作品の詳細データ */
@@ -79,6 +79,7 @@ const Introduction = React.memo(
               {content.introduction_description}
             </Typography>
 
+            <div data-frame="introduction" aria-hidden="true" />
             {/** 操作ガイド */}
             <FingerPress
               isFingerVisible={isFingerVisible}

@@ -10,7 +10,7 @@
 .filter_container {
   display: flex;
   align-items: center;
-  gap: 20px;
+  gap: clamp(8px, 2vw, 20px);
   width: 100%;
   padding: 15px 0;
 }
@@ -25,87 +25,44 @@
   opacity: 0.85;
 }
 
-.autocomplete > div > div {
+.autocomplete :global(.MuiAutocomplete-inputRoot) {
+  padding: 10px 66px 10px 8px !important;
+  gap: 4px;
   background-color: rgba(0, 0, 0, 0.2);
 }
-
-.autocomplete > div > div > div {
-  gap: 4px;
-  padding: 10px !important;
-}
-
-.autocomplete > div > div > div > div {
-  padding: 10px 0 !important;
-}
-
-@media screen and (min-width: 768px) {
-  .category_filter {
-    margin: 30px 0;
-    padding: 0 15px !important;
-  }
-
-  .autocomplete > div > div > div > div {
-    padding: 15px 0 !important;
-  }
-}
-
-@media screen and (min-width: 1024px) {
-  .category_filter {
-    margin: 35px 0;
-  }
-}
-
-@media screen and (min-width: 1280px) {
-  .category_filter {
-    margin: 40px 0;
-  }
-}
-
-@media screen and (min-width: 1536px) {
-  .category_filter {
-    padding: 30px 0;
-  }
-}
-
-/** ============================================================
- * Contents
- * ============================================================ */
-
-.contents {
+.autocomplete :global(.MuiAutocomplete-endAdornment) {
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
   display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  flex-wrap: wrap;
-  row-gap: 35px;
+  gap: 4px;
 }
-
-@media screen and (min-width: 768px) {
-  .contents {
-    flex-direction: row;
-    justify-content: start;
-    row-gap: 45px;
-    column-gap: 30px;
+.autocomplete :global(.MuiAutocomplete-tag) {
+  max-width: 100%;
+}
+@media (max-width: 480px) {
+  .category_filter {
+    padding: 0 !important;
+  }
+  .label img {
+    width: 32px;
+    height: 32px;
   }
 }
-
-@media screen and (min-width: 1024px) {
-  .contents {
-    column-gap: 36.5px;
-    row-gap: 50px;
-  }
+.contents {
+  composes: cards from './common.module.css';
 }
-
-@media screen and (min-width: 1280px) {
-  .contents {
-    row-gap: 55px;
-    column-gap: 38px;
-  }
+.empty {
+  text-align: center;
+  padding-block: 24px;
 }
-
-@media screen and (min-width: 1920px) {
-  .contents {
-    row-gap: 95px;
-    column-gap: 84px;
-  }
+.empty button {
+  margin-top: 16px;
+  padding: 12px 20px;
+  border: 1px solid currentColor;
+  border-radius: 24px;
+  background: transparent;
+  color: #83eee7;
+  font: inherit;
+  cursor: pointer;
 }

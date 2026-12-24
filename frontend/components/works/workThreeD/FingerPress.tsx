@@ -3,9 +3,8 @@
 import React, { useCallback, useEffect, useRef } from 'react';
 import Image from 'next/image';
 
-import { KeyboardArrowDown } from '@mui/icons-material';
 import { Typography } from '@mui/material';
-import type { Dispatch,JSX } from 'react';
+import type { Dispatch, JSX } from 'react';
 
 import { fingerPressAnimation } from '@/animations/workThreeD';
 import { BREAK_POINTS } from '@/constants/common';
@@ -16,7 +15,7 @@ import {
 } from '@/constants/workThreeD';
 import { useWindowSize } from '@/hooks';
 import s from '@/styles/workThreeD.module.css';
-import { type ViewerStatus,type WorkThreeDAction } from '@/types/contexts';
+import { type ViewerStatus, type WorkThreeDAction } from '@/types/contexts';
 
 type Props = {
   /** 指アイコン表示フラグ */
@@ -94,8 +93,6 @@ const FingerPress = React.memo(
         ) : viewerStatus === 'passive' ? (
           <Typography component="p" sx={{ fontWeight: 600 }} ref={textRef}>
             {WORK_THREE_D_FINGER_PRESS_TEXT}
-            <br />
-            <KeyboardArrowDown sx={{ width: 45, height: 45 }} />
           </Typography>
         ) : null}
       </div>

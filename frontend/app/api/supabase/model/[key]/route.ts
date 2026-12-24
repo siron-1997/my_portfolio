@@ -39,8 +39,14 @@ export async function GET(
   }
 
   /** Storage パスを URL から抽出する */
-  const path = (data.model_url as string).split('/portfolio-works/')[1];
-  if (!path) {
+  const path = (data.model_url as string)
+    .split(/[?#]/, 1)[0]
+    .split('/portfolio-works/')[1];
+  if (
+    !path ||
+    !/\.glb$/i.test(path) ||
+    path.split('/').some((part) => !part || part === '.' || part === '..')
+  ) {
     return NextResponse.json({ error: 'Invalid model path' }, { status: 500 });
   }
 
@@ -49,10 +55,21 @@ export async function GET(
     .from('portfolio-works')
     .download(path);
 
-  if (downloadError || !fileData) {
+  // HTML エラーページや破損したデータを GLB として配信しない。
+  const header =
+    fileData && new DataView(await fileData.slice(0, 12).arrayBuffer());
+  if (
+    downloadError ||
+    !fileData ||
+    !header ||
+    header.byteLength < 12 ||
+    header.getUint32(0, true) !== 0x46546c67 ||
+    header.getUint32(4, true) !== 2 ||
+    header.getUint32(8, true) !== fileData.size
+  ) {
     return NextResponse.json(
       { error: 'Failed to download model' },
-      { status: 500 },
+      { status: 502 },
     );
   }
 

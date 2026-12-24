@@ -9,20 +9,22 @@ import {
   WORKS_DESCRIPTION_TRUNCATE_LENGTH,
   WORKS_LINK_PREFIX,
 } from '@/constants/works';
+import type { WorkCard } from '@/services/portfolio';
 import s from '@/styles/works.module.css';
-import { type WorkCategory, type WorkSummary } from '@/types/api';
+import type { WorkCategory } from '@/types/api';
 import { truncateString } from '@/utils';
 
 type Props = {
   /** 作品一覧で表示するサマリーデータ */
-  data: WorkSummary[];
+  data: WorkCard[];
 
   /** 選択されたカテゴリの状態管理 */
   selectedCategories: WorkCategory[];
+  onReset?: () => void;
 };
 
 const Contents = React.memo(
-  ({ data, selectedCategories }: Props): JSX.Element => {
+  ({ data, selectedCategories, onReset }: Props): JSX.Element => {
     /** コンテンツの参照 Ref */
     const ref = useRef<HTMLDivElement | null>(null);
 
@@ -55,7 +57,21 @@ const Contents = React.memo(
 
     return (
       <div className={s.contents} ref={ref}>
-        {selectedWorks.map((work: WorkSummary) => (
+        {selectedWorks.length === 0 && (
+          <div className={s.empty}>
+            <p role="status">
+              {data.length
+                ? '選択したカテゴリーに該当する作品はありません。'
+                : '現在表示できる作品はありません。'}
+            </p>
+            {data.length > 0 && onReset && (
+              <button type="button" onClick={onReset}>
+                絞り込みを解除
+              </button>
+            )}
+          </div>
+        )}
+        {selectedWorks.map((work: WorkCard) => (
           <Card
             key={work.slug}
             image={work.image_url}

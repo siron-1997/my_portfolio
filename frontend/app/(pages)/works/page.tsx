@@ -3,6 +3,7 @@ import { type Metadata } from 'next';
 import { Container } from '@/components/common';
 import { Portal, WorksClient } from '@/components/works';
 import { WORKS_PORTAL_TITLE } from '@/constants/works';
+import { portfolioCards } from '@/services/portfolio';
 import { getWorkCategories, getWorks } from '@/services/works';
 
 /** ISR 1時間 */
@@ -25,7 +26,7 @@ export default async function Works() {
         <Portal title={WORKS_PORTAL_TITLE} />
         {/** カテゴリフィルターとコンテンツ表示 */}
         <WorksClient
-          worksDatum={worksData}
+          worksDatum={portfolioCards(worksData)}
           workCategoriesDatum={workCategoriesData}
         />
       </Container>

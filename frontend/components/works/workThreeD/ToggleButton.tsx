@@ -33,6 +33,18 @@ export const ToggleButton = React.memo(
     const startClassNames = cn(s.toggle_button, s.left);
     const endClassNames = cn(s.toggle_button, s.right);
 
+    const restoreFocus = useRef(false);
+    useEffect(() => {
+      if (!restoreFocus.current) return;
+      if (viewerStatus !== 'active' && viewerStatus !== 'passive') return;
+      toggleButtonRef.current
+        ?.querySelector<HTMLButtonElement>(
+          viewerStatus === 'active' ? '#end' : '#start',
+        )
+        ?.focus({ preventScroll: true });
+      restoreFocus.current = viewerStatus === 'active';
+    }, [viewerStatus, toggleButtonRef]);
+
     /** テキストスタイル */
     const textStyle = {
       display: 'block',
@@ -41,13 +53,19 @@ export const ToggleButton = React.memo(
       lineHeight: 2,
       width: 130,
       height: 45,
-      transition: 'all 0.25s',
+      color: 'white',
+      border: 0,
+      background: 'transparent',
+      cursor: 'pointer',
+      '&:disabled': { cursor: 'default', opacity: 0.75 },
+      '&:focus-visible': { outline: '3px solid #fff', outlineOffset: 3 },
     };
 
     /** 終了ボタンクリック時のハンドラ（即時 exiting に遷移してボタンを Start 側に戻す） */
     const handleEndClick = useCallback((): void => {
+      if (viewerStatus !== 'active') return;
       dispatch({ type: 'SET_VIEWER_STATUS', payload: 'exiting' });
-    }, [dispatch]);
+    }, [dispatch, viewerStatus]);
 
     useEffect(() => {
       if (!toggleButtonRef.current || !bgButtonRef.current) return;
@@ -77,7 +95,18 @@ export const ToggleButton = React.memo(
 
         {/* 開始ボタン */}
         <div className={startClassNames}>
-          <Typography id="start" component="span" sx={textStyle}>
+          <Typography
+            id="start"
+            disabled={viewerStatus !== 'passive'}
+            onClick={(event) => {
+              restoreFocus.current = event.detail === 0;
+              if (viewerStatus === 'passive')
+                dispatch({ type: 'SET_VIEWER_STATUS', payload: 'entering' });
+            }}
+            component="button"
+            type="button"
+            sx={textStyle}
+          >
             {WORK_THREE_D_TOGGLE_START_LABEL}
           </Typography>
         </div>
@@ -86,7 +115,9 @@ export const ToggleButton = React.memo(
         <div className={endClassNames}>
           <Typography
             id="end"
-            component="span"
+            disabled={viewerStatus !== 'active'}
+            component="button"
+            type="button"
             sx={textStyle}
             onClick={handleEndClick}
           >

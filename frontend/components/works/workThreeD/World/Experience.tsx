@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef,useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 import { useCubeTexture } from '@react-three/drei';
 import { useThree } from '@react-three/fiber';
@@ -64,6 +64,12 @@ const Experience = React.memo(
     toggleButtonRef,
     onControlsSorted,
   }: Props): JSX.Element => {
+    // useGLTF が解決し、シーンがマウントされてから操作を解放する。
+    useEffect(() => {
+      dispatch({ type: 'SET_LOADING', payload: false });
+      return () => dispatch({ type: 'SET_LOADING', payload: true });
+    }, [dispatch]);
+
     /** 環境光の参照 Ref */
     const ambientLightRef = useRef<AmbientLight | null>(null);
 
@@ -226,7 +232,12 @@ const Experience = React.memo(
     }, [cubeTexture, scene]);
 
     /** カメラの leva コントロール値を Three.js オブジェクトへ同期する (開発環境のみ) */
+    const initializedCamera = useRef(false);
     useEffect(() => {
+      if (!initializedCamera.current) {
+        initializedCamera.current = true;
+        return;
+      }
       if (!IS_DEV || !cameraRef.current) return;
       cameraRef.current.fov = fov;
       cameraRef.current.near = near;
@@ -341,27 +352,29 @@ const Experience = React.memo(
 
         {/** Canvas 作成完了（isLoading = false）後に EffectComposer を描画する。
          *   WebGL コンテキストが安定する前に addPass が呼ばれるエラーを防ぐ。 */}
-        {!isLoading && (
-          <EffectComposer>
-            {/** 被写界深度の設定 */}
-            <DepthOfField
-              worldFocusDistance={
-                IS_DEV
-                  ? dofWorldFocusDistance
-                  : WORK_WORLD_DOF_PARAMS.worldFocusDistance
-              }
-              worldFocusRange={
-                IS_DEV
-                  ? dofWorldFocusRange
-                  : WORK_WORLD_DOF_PARAMS.worldFocusRange
-              }
-              bokehScale={
-                IS_DEV ? dofBokehScale : WORK_WORLD_DOF_PARAMS.bokehScale
-              }
-              height={WORK_WORLD_DOF_PARAMS.height}
-            />
-          </EffectComposer>
-        )}
+        {!isLoading &&
+          width >= BREAK_POINTS.XS &&
+          viewerStatus !== 'active' && (
+            <EffectComposer>
+              {/** 被写界深度の設定 */}
+              <DepthOfField
+                worldFocusDistance={
+                  IS_DEV
+                    ? dofWorldFocusDistance
+                    : WORK_WORLD_DOF_PARAMS.worldFocusDistance
+                }
+                worldFocusRange={
+                  IS_DEV
+                    ? dofWorldFocusRange
+                    : WORK_WORLD_DOF_PARAMS.worldFocusRange
+                }
+                bokehScale={
+                  IS_DEV ? dofBokehScale : WORK_WORLD_DOF_PARAMS.bokehScale
+                }
+                height={WORK_WORLD_DOF_PARAMS.height}
+              />
+            </EffectComposer>
+          )}
       </>
     );
   },

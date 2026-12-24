@@ -9,13 +9,13 @@ import cn from 'classnames';
 import { worksAnimation } from '@/animations/home';
 import { Card, Container } from '@/components/common';
 import { HOME_WORKS_LEARN_MORE, HOME_WORKS_TITLE } from '@/constants/home';
+import type { WorkCard } from '@/services/portfolio';
 import s from '@/styles/home.module.css';
-import { type WorkSummary } from '@/types/api';
 import { truncateString } from '@/utils';
 
 type Props = {
   /** ホームページに表示する作品データの配列 */
-  data: WorkSummary[];
+  data: WorkCard[];
 };
 
 const Works = React.memo(({ data }: Props): JSX.Element => {
@@ -44,13 +44,15 @@ const Works = React.memo(({ data }: Props): JSX.Element => {
       <Container>
         <section ref={ref}>
           {/* タイトル */}
-          <h1 id="works-title">{HOME_WORKS_TITLE}</h1>
+          <h2 id="works-title" tabIndex={-1}>
+            {HOME_WORKS_TITLE}
+          </h2>
 
           {/* 作品カードのリスト */}
           <div className={s.contents} id="works-cards">
-            {data.map((item: WorkSummary) => (
+            {data.map((item: WorkCard) => (
               <Card
-                key={item.category_key}
+                key={item.slug}
                 image={item.image_url}
                 alt={item.alternative_text}
                 link={`works/${item.slug}`}

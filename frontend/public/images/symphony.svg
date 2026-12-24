@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
+<defs>
+ <linearGradient id="night" x2="0" y2="1"><stop stop-color="#131436"/><stop offset=".42" stop-color="#435aad"/><stop offset=".65" stop-color="#ef99aa"/><stop offset="1" stop-color="#332864"/></linearGradient>
+ <linearGradient id="river" x2="0" y2="1"><stop stop-color="#807ac8"/><stop offset="1" stop-color="#111438"/></linearGradient>
+ <linearGradient id="dawn" x2="0" y2="1"><stop stop-color="#6cdbff"/><stop offset=".55" stop-color="#fff7bd"/><stop offset="1" stop-color="#ff9171"/></linearGradient>
+ <radialGradient id="halo"><stop stop-color="#fae4bb" stop-opacity=".54"/><stop offset="1" stop-color="#dbacfa" stop-opacity="0"/></radialGradient>
+ <pattern id="stars" width="244" height="166" patternUnits="userSpaceOnUse"><path stroke="#fff" stroke-linecap="round" stroke-width="2.2" d="M16 35h.1m125 70h.1m42-89h.1M78 83h.1m122 53h.1M36 155h.1"/><path fill="#bcdfff" d="M116 36l1 6 5 1-5 1-1 6-1-6-5-1 5-1z"/></pattern>
+</defs>
+<path fill="url(#night)" d="M0 0h800v600H0z"/>
+<path fill="url(#stars)" d="M0 0h800v273H0z"/>
+<circle fill="#fff3c9" cx="613" cy="151" r="36"/>
+<path fill="#6a62a5" d="M0 254l76 18 70-26 52 27 85-43 104 75 110-33 40 16 90-45 80 26 93-33v170H0z"/>
+<path fill="#383a76" d="M0 244l104 55 61-15 102 50 93-19 132 6 71-29 76 4 97-34 64 5v110H0z"/>
+<path fill="#202353" d="M0 283l128 41 93-4 123 30 144-4 88-24 28 7 196-39v95H0z"/>
+<path fill="url(#river)" d="M0 369h800v231H0z"/>
+<circle fill="url(#halo)" cx="400" cy="316" r="210"/>
+<path fill="#181938" d="M0 334l180 30 92 9-92 6L0 410zm800 13-187 22-60 14 247 17zM215 407l99-21h172l105 21-69 12H289z"/>
+<path fill="#1d1c42" stroke="#ffcdab" stroke-width="3" d="M336 399V167h128v232z"/>
+<path fill="url(#dawn)" d="M346 397V177h108v220z"/>
+<path fill="#ffd09a" opacity=".6" d="M346 397h108l82 17-171 4z"/>
+<path fill="#151633" stroke="#ffc393" stroke-width="2" d="M346 177l-49-25v266l49-21z"/>
+<circle cx="309" cy="290" r="5" fill="#fff8cd"/>
+<path fill="#ffccae" opacity=".62" d="M345 426h134l-80 5zm32 11h98l-16 3zm-34 8h75l-47 3zm65 6h85l-48 4zm-63 16h96l-43 4zm38 18h71l-20 2zm-16 30h58l-19 3z"/>
+<path stroke="#aaa1ee" stroke-width="2" opacity=".55" d="M60 445h155m17 24h82m-207 9h55m358-51h96m-4 38h176m-268 48h74m-418 12h126m295 22h91M32 570h125m120-16h62"/>
+</svg>

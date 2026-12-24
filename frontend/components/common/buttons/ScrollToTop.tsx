@@ -34,16 +34,13 @@ const ScrollToTop = React.memo((): JSX.Element => {
     <button
       className={s.scroll_to_top}
       onClick={handleScrollToTop}
-      style={{
-        zIndex: 1000,
-        opacity: isVisible ? 1 : 0,
-        pointerEvents: isVisible ? 'auto' : 'none',
-        transition: 'all 0.25s',
-      }}
+      type="button"
+      disabled={!isVisible}
+      aria-label="ページの先頭へ戻る"
     >
       <Image
         src={SCROLL_TO_TOP_ICON_PATH}
-        alt="Move To Top"
+        alt=""
         width={25}
         height={25}
         quality={1}

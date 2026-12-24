@@ -5,7 +5,8 @@ import dynamic from 'next/dynamic';
 
 import type { JSX } from 'react';
 
-import { Loading, PageHeader } from '@/components/common';
+import { PageHeader } from '@/components/common';
+import SceneBoundary from '@/components/common/SceneBoundary';
 import { Controls, Introduction, Portal } from '@/components/works/workThreeD';
 import { type WorkControl } from '@/types/api';
 
@@ -65,13 +66,17 @@ const workThreeDReducer = (
 ): WorkThreeDState => {
   switch (action.type) {
     case 'SET_CAMERA_READY':
-      return { ...state, isCameraReady: action.payload };
+      return state.isCameraReady === action.payload
+        ? state
+        : { ...state, isCameraReady: action.payload };
     case 'SET_LOADING':
       return { ...state, isLoading: action.payload };
     case 'SET_INITIAL_CONTROL':
       return { ...state, isInitialControl: action.payload };
     case 'SET_START_CONTROLS':
-      return { ...state, isStartControls: action.payload };
+      return state.isStartControls === action.payload
+        ? state
+        : { ...state, isStartControls: action.payload };
     case 'SET_FINGER_VISIBLE':
       return { ...state, isFingerVisible: action.payload };
     case 'SET_CURRENT_INDEX':
@@ -84,6 +89,12 @@ const workThreeDReducer = (
         ...(action.payload === 'active' ? { isFingerVisible: true } : {}),
       };
     case 'NAVIGATE_TO':
+      if (
+        !state.isStartControls ||
+        state.viewerStatus !== 'passive' ||
+        state.currentIndex === action.payload
+      )
+        return state;
       /** isInitialControl を false にし、選択インデックスを更新、カメラアニメーション完了フラグをリセット */
       return {
         ...state,
@@ -134,9 +145,12 @@ const WorkThreeDClient = ({ content }: Props): JSX.Element => {
   }, []);
 
   return (
-    <>
-      <Loading isLoading={state.isLoading} />
-
+    <SceneBoundary
+      key={content.key}
+      ready={!state.isLoading}
+      title={content.title}
+      description={content.description}
+    >
       <World
         content={content}
         isLoading={state.isLoading}
@@ -158,11 +172,7 @@ const WorkThreeDClient = ({ content }: Props): JSX.Element => {
         figureClassName={s.figure}
         figcaptionClassName={s.figcaption}
       >
-        <Portal
-          content={content}
-          portalRef={portalRef}
-          isLoading={state.isLoading}
-        />
+        <Portal content={content} portalRef={portalRef} />
       </PageHeader>
 
       <Introduction
@@ -176,6 +186,11 @@ const WorkThreeDClient = ({ content }: Props): JSX.Element => {
       />
 
       <Controls
+        disabled={
+          !state.isStartControls ||
+          state.viewerStatus !== 'passive' ||
+          state.isLoading
+        }
         content={content}
         controls={sortedControls}
         controlsRef={controlsRef}
@@ -183,7 +198,7 @@ const WorkThreeDClient = ({ content }: Props): JSX.Element => {
         isLoading={state.isLoading}
         dispatch={dispatch}
       />
-    </>
+    </SceneBoundary>
   );
 };
 

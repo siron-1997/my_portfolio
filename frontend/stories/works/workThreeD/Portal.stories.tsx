@@ -26,22 +26,15 @@ const sampleContent: WorkDetail = {
 /**
  * Portal（workThreeD）コンポーネントのラッパー。ref を注入して表示する。
  */
-const PortalWithRef = ({ isLoading }: { isLoading: boolean }) => {
+const PortalWithRef = () => {
   const portalRef = useRef<HTMLElement | null>(null);
-  return (
-    <Portal
-      content={sampleContent}
-      portalRef={portalRef}
-      isLoading={isLoading}
-    />
-  );
+  return <Portal content={sampleContent} portalRef={portalRef} />;
 };
 
 /**
  * Portal（workThreeD）コンポーネントの Storybook 定義。
  *
  * 3D 作品詳細ページの 3D Canvas が表示される背景セクション。
- * isLoading が false になったとき GSAP によるフェードインアニメーションが実行される。
  * 実際の使用時は Three.js Canvas がこのセクションの背後に fixed で重なる。
  */
 const meta = {
@@ -62,30 +55,13 @@ const meta = {
   argTypes: {
     content: { control: false, table: { disable: true } },
     portalRef: { control: false, table: { disable: true } },
-    isLoading: {
-      control: 'boolean',
-      description:
-        '3D モデルのロード中フラグ。false でアニメーションが初期化される',
-      table: { type: { summary: 'boolean' } },
-    },
   },
 } satisfies Meta<typeof Portal>;
 
 export default meta;
-type Story = StoryObj<typeof meta>;
-
-/**
- * ロード完了後。タイトルと説明文が表示される。
- */
-export const Loaded: Story = {
-  name: 'ロード完了',
-  render: () => <PortalWithRef isLoading={false} />,
+// 各 render がラッパー内で必須 props と ref を生成する。
+type Story = StoryObj<Record<string, never>> & {
+  render: () => React.ReactElement;
 };
 
-/**
- * ロード中。アニメーションが未実行の状態。
- */
-export const Loading: Story = {
-  name: 'ロード中',
-  render: () => <PortalWithRef isLoading={true} />,
-};
+export const Default: Story = { render: () => <PortalWithRef /> };

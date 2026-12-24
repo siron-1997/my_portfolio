@@ -1,6 +1,7 @@
 'use client';
 
 import React, { type JSX, useEffect, useRef } from 'react';
+import Link from 'next/link';
 
 import { Typography } from '@mui/material';
 
@@ -32,7 +33,7 @@ const Introduction = React.memo((): JSX.Element => {
     <div className={s.introduction} ref={ref}>
       <section className={s.profile_text} id={ABOUT_INTRODUCTION_SECTION_ID}>
         {/** 紹介タイトル */}
-        <Typography component="h3" variant="h3">
+        <Typography component="h2" variant="h3">
           {INTRODUCTION.title}
         </Typography>
 
@@ -40,6 +41,23 @@ const Introduction = React.memo((): JSX.Element => {
         <Typography component="p" variant="p">
           {INTRODUCTION.description}
         </Typography>
+        <h3 className={s.specialties}>制作と仕事</h3>
+        <dl className={s.projects}>
+          <dt>立体造形・3DCG</dt>
+          <dd>
+            <Link href="/works/rc-plane-2">RC Plane 2 ↗</Link>
+            　Blenderで機体の可動部とカメラを設計し、Three.jsで動きを再生。
+          </dd>
+          <dt>Web表現</dt>
+          <dd>
+            <Link href="/works/symphony">Symphony ↗</Link>
+            　気象データとスクロールを、空の色や視点の変化に反映。
+          </dd>
+          <dt>業務アプリ開発</dt>
+          <dd>
+            Python、FastAPI、Streamlitでタスクや進捗を管理するBIツールを開発。テストからAWSへのデプロイまで担当。
+          </dd>
+        </dl>
       </section>
     </div>
   );

@@ -3,6 +3,7 @@ import '@/styles/workThreeDGlobal.css';
 import { redirect } from 'next/navigation';
 
 import WorkThreeDClient from '@/components/works/workThreeD/WorkThreeDClient';
+import { portfolioDetail } from '@/services/portfolio';
 import { type WorkDetail } from '@/types/api';
 
 async function getWorkDetail(slug: string) {
@@ -38,5 +39,5 @@ export default async function WorkPage({
     redirect('/works');
   }
 
-  return <WorkThreeDClient content={content} />;
+  return <WorkThreeDClient content={portfolioDetail(content)} />;
 }

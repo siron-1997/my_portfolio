@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect } from 'react';
+import React, { useCallback, useLayoutEffect } from 'react';
 import dynamic from 'next/dynamic';
 
 import { Canvas } from '@react-three/fiber';
@@ -10,6 +10,7 @@ import { ACESFilmicToneMapping, PCFShadowMap } from 'three';
 
 import Experience from '@/components/works/workThreeD/World/Experience';
 import { IS_DEV } from '@/constants/common';
+import { useSceneQuality } from '@/hooks/useSceneQuality';
 import s from '@/styles/workThreeD.module.css';
 import { type WorkDetail } from '@/types/api';
 import { type WorkControl } from '@/types/api';
@@ -59,25 +60,26 @@ const World = React.memo(
     toggleButtonRef,
     onControlsSorted,
   }: Props): JSX.Element => {
-    /** Canvas の作成完了時のコールバック */
-    const handleCreated = useCallback((): void => {
-      dispatch({ type: 'SET_LOADING', payload: false });
-    }, [dispatch]);
+    const { hidden, maxDpr } = useSceneQuality();
 
+    // Reserve the actual footer height even before it scrolls into view.
+    useLayoutEffect(() => {
+      const layer = controlsRef.current,
+        footer = document.querySelector('body > footer');
+      if (!layer || !footer) return;
+      const sync = () =>
+        layer.style.setProperty(
+          '--footer-height',
+          footer.getBoundingClientRect().height + 'px',
+        );
+      const observer = new ResizeObserver(sync);
+      observer.observe(footer);
+      sync();
+      return () => observer.disconnect();
+    }, [controlsRef]);
     /** ポインター操作開始時のコールバック */
     const handlePointerDown = useCallback((): void => {
       dispatch({ type: 'SET_FINGER_VISIBLE', payload: false });
-    }, [dispatch]);
-
-    /**
-     * React Strict Mode のアンマウント/リマウント時にローディング状態をリセットする。
-     * これにより EffectComposer が未初期化の WebGL コンテキストで addPass を
-     * 呼び出すのを防ぐ。
-     */
-    useEffect(() => {
-      return () => {
-        dispatch({ type: 'SET_LOADING', payload: true });
-      };
     }, [dispatch]);
 
     return (
@@ -86,12 +88,20 @@ const World = React.memo(
         <div></div>
 
         {/** 開発環境のみ leva デバッグパネルを表示。ヘッダー高さ（最大 70px）分を下にオフセット */}
-        {IS_DEV && <Leva titleBar={{ position: { x: 0, y: 70 } }} />}
+        <Leva
+          hidden={!IS_DEV}
+          collapsed
+          titleBar={{ position: { x: 0, y: 70 } }}
+        />
 
-        <div className={s.portal}>
+        <div className={s.portal} data-camera-layer>
+          <div aria-hidden="true" className={s.cameraFrames}>
+            {IS_DEV && <div data-frame-debug />}
+          </div>
           <Canvas
             shadows={{ type: PCFShadowMap }}
-            dpr={[1, 2]}
+            dpr={[1, maxDpr]}
+            frameloop={hidden ? 'never' : 'always'}
             gl={{
               antialias: true,
               toneMapping: ACESFilmicToneMapping,
@@ -99,7 +109,6 @@ const World = React.memo(
               outputColorSpace: 'srgb',
             }}
             className={s.canvas}
-            onCreated={handleCreated}
             onMouseDown={handlePointerDown}
             onTouchStart={handlePointerDown}
           >

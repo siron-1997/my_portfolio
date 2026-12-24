@@ -61,7 +61,10 @@ const meta = {
 } satisfies Meta<typeof InputFields>;
 
 export default meta;
-type Story = StoryObj<typeof meta>;
+// 各 render がラッパー内で必須 props と ref を生成する。
+type Story = StoryObj<Record<string, never>> & {
+  render: () => React.ReactElement;
+};
 
 /**
  * 入力ステップ（空フィールド）を表示するラッパーコンポーネント。

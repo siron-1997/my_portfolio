@@ -6,7 +6,6 @@ import Script from 'next/script';
 import type { Metadata } from 'next';
 import NextTopLoader from 'nextjs-toploader';
 
-import { ScrollToTop } from '@/components/common';
 import { Footer, Header } from '@/components/layout';
 import { APP_THEME_COLORS, COLOR_PALETTE } from '@/constants/colors';
 import { ThemeProviderWrapper } from '@/contexts';
@@ -22,34 +21,15 @@ declare global {
 const notoSansJP = localFont({
   src: [
     {
-      path: '../public/fonts/Noto_Sans_JP/NotoSansJP-Black.woff2',
-      weight: '900',
-    },
-    {
       path: '../public/fonts/Noto_Sans_JP/NotoSansJP-Bold.woff2',
       weight: '700',
-    },
-    {
-      path: '../public/fonts/Noto_Sans_JP/NotoSansJP-ExtraBold.woff2',
-      weight: '800',
-    },
-    {
-      path: '../public/fonts/Noto_Sans_JP/NotoSansJP-Light.woff2',
-      weight: '300',
-    },
-    {
-      path: '../public/fonts/Noto_Sans_JP/NotoSansJP-Medium.woff2',
-      weight: '500',
     },
     {
       path: '../public/fonts/Noto_Sans_JP/NotoSansJP-Regular.woff2',
       weight: '400',
     },
-    {
-      path: '../public/fonts/Noto_Sans_JP/NotoSansJP-Thin.woff2',
-      weight: '100',
-    },
   ],
+  preload: false,
   variable: '--font-noto-sans-jp',
   display: 'swap',
 });
@@ -57,15 +37,9 @@ const notoSansJP = localFont({
 /** Roboto フォントの設定 */
 const roboto = localFont({
   src: [
-    { path: '../public/fonts/Roboto/Roboto-Black.woff2', weight: '900' },
     { path: '../public/fonts/Roboto/Roboto-Bold.woff2', weight: '700' },
-    { path: '../public/fonts/Roboto/Roboto-ExtraBold.woff2', weight: '800' },
-    { path: '../public/fonts/Roboto/Roboto-ExtraLight.woff2', weight: '200' },
-    { path: '../public/fonts/Roboto/Roboto-Light.woff2', weight: '300' },
     { path: '../public/fonts/Roboto/Roboto-Medium.woff2', weight: '500' },
     { path: '../public/fonts/Roboto/Roboto-Regular.woff2', weight: '400' },
-    { path: '../public/fonts/Roboto/Roboto-SemiBold.woff2', weight: '600' },
-    { path: '../public/fonts/Roboto/Roboto-Thin.woff2', weight: '100' },
   ],
   variable: '--font-roboto',
   display: 'swap',
@@ -76,9 +50,21 @@ const myName = 'Junpei Oue';
 
 const xUserName = '@Jsiron2029';
 
-const imagePath = 'https://junpei-oue.vercel.app/og-image.jpg';
+const site = new URL(
+  process.env.NEXT_PUBLIC_SITE_URL ||
+    (process.env.VERCEL_PROJECT_PRODUCTION_URL &&
+      'https://' + process.env.VERCEL_PROJECT_PRODUCTION_URL) ||
+    process.env.NEXT_PUBLIC_BASE_URL ||
+    process.env.BASE_URL ||
+    'http://localhost:3000',
+);
+const imagePath = new URL('/og', site);
+const description =
+  'Junpei Oue のポートフォリオ。3DCGやWeb開発、ブラウザで操作できる立体作品を紹介します。';
 
 export const metadata: Metadata = {
+  metadataBase: site,
+  description,
   title: {
     default: myName,
     template: `${myName} | %s`,
@@ -86,14 +72,14 @@ export const metadata: Metadata = {
   keywords: 'Siron-1997,portfolio',
   openGraph: {
     title: myName,
-    url: 'https://junpei-oue.vercel.app',
+    description,
     siteName: myName,
     images: [
       {
         url: imagePath,
         width: 1200,
         height: 630,
-        alt: 'siron',
+        alt: 'Junpei Oue — Creative Developer / 3D Artist',
       },
     ],
     type: 'website',
@@ -103,6 +89,7 @@ export const metadata: Metadata = {
     site: xUserName,
     creator: xUserName,
     title: myName,
+    description,
     images: [imagePath],
   },
 };
@@ -196,7 +183,6 @@ export default function RootLayout({ children }: Readonly<RootLayoutProps>) {
         <ThemeProviderWrapper notoSansJP={notoSansJP} roboto={roboto}>
           <Header />
           <main>{children}</main>
-          <ScrollToTop />
           <Footer />
         </ThemeProviderWrapper>
       </body>

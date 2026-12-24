@@ -29,4 +29,4 @@ export const WORKS_DESCRIPTION_TRUNCATE_LENGTH = 50;
 export const WORKS_CONTENT_ITEM_CLASS = 'content';
 
 /** 作品詳細ページのリンクプレフィックス */
-export const WORKS_LINK_PREFIX = 'works/';
+export const WORKS_LINK_PREFIX = '/works/';

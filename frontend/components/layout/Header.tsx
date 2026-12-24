@@ -10,7 +10,7 @@ import { Close } from '@mui/icons-material';
 import { IconButton } from '@mui/material';
 import Drawer from 'react-modern-drawer';
 
-import { Container, Hamburger } from '@/components/common';
+import { Container, Hamburger, ScrollToTop } from '@/components/common';
 import { Navigation } from '@/components/layout';
 import { BREAK_POINTS } from '@/constants/common';
 import { useWindowSize } from '@/hooks';
@@ -44,18 +44,18 @@ const Header = (): JSX.Element => {
 
   return (
     <header className={s.header}>
-      <HeaderRow width={width} toggleDrawer={toggleDrawer} />
+      <HeaderRow isOpen={isOpen} width={width} toggleDrawer={toggleDrawer} />
 
       <Drawer
         open={isOpen}
-        onClose={toggleDrawer}
+        onClose={closeDrawer}
         direction="right"
-        size={width && width > BREAK_POINTS.XS ? 400 : 300}
+        size={width >= BREAK_POINTS.XS ? 400 : 300}
         lockBackgroundScroll={true}
         customIdSuffix="drawer"
       >
         <div className={s.drawer_header}>
-          <IconButton aria-label="Close drawer" onClick={closeDrawer}>
+          <IconButton aria-label="メニューを閉じる" onClick={closeDrawer}>
             <Close
               sx={{
                 width: 33,
@@ -72,6 +72,7 @@ const Header = (): JSX.Element => {
 };
 
 type HeaderRowProps = {
+  isOpen: boolean;
   /** ウィンドウ幅 */
   width: number;
 
@@ -80,10 +81,10 @@ type HeaderRowProps = {
 };
 
 const HeaderRow = React.memo(
-  ({ width, toggleDrawer }: HeaderRowProps): JSX.Element => {
+  ({ width, toggleDrawer, isOpen }: HeaderRowProps): JSX.Element => {
     return (
       <Container>
-        <div className={s.header_row}>
+        <div className={s.header_row} inert={isOpen}>
           {/* ロゴ */}
           <Link href="/">
             <div className={s.logo}>
@@ -97,14 +98,13 @@ const HeaderRow = React.memo(
             </div>
           </Link>
 
-          <>
-            {/* モバイル・タブレットの場合はハンバーガーメニューを表示 */}
-            {width > BREAK_POINTS.SM ? (
-              <Navigation />
-            ) : (
-              <Hamburger onOpen={toggleDrawer} />
-            )}
-          </>
+          <ScrollToTop />
+          {/* モバイル・タブレットの場合はハンバーガーメニューを表示 */}
+          {width >= BREAK_POINTS.SM ? (
+            <Navigation />
+          ) : (
+            <Hamburger onOpen={toggleDrawer} />
+          )}
         </div>
       </Container>
     );
