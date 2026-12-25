@@ -4,6 +4,24 @@ import { readFileSync } from "node:fs";
 export default ({ env }) => {
   const client = env("DATABASE_CLIENT", "sqlite");
 
+  const production = env("NODE_ENV") === "production";
+  if (production) {
+    if (client !== "postgres" || !env.bool("DATABASE_SSL", false) ||
+        !env.bool("DATABASE_SSL_REJECT_UNAUTHORIZED", true)) {
+      throw new Error("Production requires PostgreSQL with verified TLS");
+    }
+    const url = env("DATABASE_URL");
+    if (url) {
+      const parsed = new URL(url);
+      if (!["postgres:", "postgresql:"].includes(parsed.protocol) ||
+          [...parsed.searchParams.keys()].some(k => /^ssl|^uselibpqcompat$/i.test(k))) {
+        throw new Error("Use PostgreSQL URL without TLS overrides. Configure DATABASE_SSL_CA separately");
+      }
+    } else if (!env("DATABASE_PASSWORD")) {
+      throw new Error("Missing database credentials");
+    }
+  }
+
   const connections = {
     mysql: {
       connection: {
@@ -73,6 +91,7 @@ export default ({ env }) => {
   };
 
   return {
+    ...(production && { settings: { forceMigration: false } }),
     connection: {
       client,
       ...connections[client],

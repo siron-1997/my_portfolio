@@ -1,6 +1,7 @@
-import { type NextRequest,NextResponse } from 'next/server';
+import { type NextRequest, NextResponse } from 'next/server';
 
 import { supabase } from '@/services/supabase';
+import { storagePath } from '@/utils/storagePath';
 
 /**
  * Content-Type をファイルパスの拡張子から判定する処理
@@ -64,9 +65,7 @@ export async function GET(
   }
 
   /** Storage パスを URL から抽出する */
-  const path = (data.image_url as string).split('/portfolio-works/')[1];
-
-  /** path が存在しない場合 */
+  const path = storagePath(data.image_url, 'image');
   if (!path) {
     return NextResponse.json({ error: 'Invalid image path' }, { status: 500 });
   }
@@ -89,6 +88,7 @@ export async function GET(
     headers: {
       'Content-Type': getContentType(path),
       'Cache-Control': 'private, no-store',
+      'X-Content-Type-Options': 'nosniff',
     },
   });
 }

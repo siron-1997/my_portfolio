@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from 'next/server';
 
 import { supabase } from '@/services/supabase';
+import { storagePath } from '@/utils/storagePath';
 
 /**
  * 3D モデルファイルのプロキシストリーミング。
@@ -39,14 +40,8 @@ export async function GET(
   }
 
   /** Storage パスを URL から抽出する */
-  const path = (data.model_url as string)
-    .split(/[?#]/, 1)[0]
-    .split('/portfolio-works/')[1];
-  if (
-    !path ||
-    !/\.glb$/i.test(path) ||
-    path.split('/').some((part) => !part || part === '.' || part === '..')
-  ) {
+  const path = storagePath(data.model_url, 'model');
+  if (!path) {
     return NextResponse.json({ error: 'Invalid model path' }, { status: 500 });
   }
 
@@ -78,6 +73,7 @@ export async function GET(
     headers: {
       'Content-Type': 'model/gltf-binary',
       'Cache-Control': 'private, no-store',
+      'X-Content-Type-Options': 'nosniff',
     },
   });
 }

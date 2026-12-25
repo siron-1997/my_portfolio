@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test, vi } from 'vitest';
 
 import { GET } from '@/app/api/supabase/model/[key]/route';
+import { storagePath } from '@/utils/storagePath';
 
 const { single, download } = vi.hoisted(() => ({
   single: vi.fn(),
@@ -50,3 +51,18 @@ test.each([null, new Blob(['<html>error</html>']), new Blob(['glTF'])])(
     expect((await request()).status).toBe(502);
   },
 );
+
+test('only allow bucket-relative image and GLB objects', () => {
+  expect(storagePath('/portfolio-works/sub/image.webp?t=1', 'image')).toBe(
+    'sub/image.webp',
+  );
+  for (const invalid of [
+    '/other/image.png',
+    '/portfolio-works/../x.png',
+    '/portfolio-works/out.html',
+    '/portfolio-works/a%2fb.png',
+    '/portfolio-works/a.glb',
+  ]) {
+    expect(storagePath(invalid, 'image')).toBeNull();
+  }
+});
