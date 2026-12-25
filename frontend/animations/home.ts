@@ -63,7 +63,9 @@ type RigCameraAnimationProps = {
   /** ドア開閉アニメーション終了スクロール位置（%単位の数値） */
   doorAnimEnd: number;
 
-  /** カメラが屋内に入った際の通知コールバック */
+  /** カメラと扉の両方が終端に到達したら連続描画を停止する */
+  onCameraSettledChange: (settled: boolean) => void;
+  /** ドアの角度に応じて屋外の天候エフェクトを止める */
   onInsideRoomChange?: (isInside: boolean) => void;
 
   /** 雨を非表示にするドアの回転角しきい値（°） */
@@ -141,51 +143,36 @@ export const rigCameraAnimation = ({
   camera,
   doorAnimStart,
   doorAnimEnd,
+  onCameraSettledChange,
   onInsideRoomChange,
   doorHideRainThresholdDeg,
 }: RigCameraAnimationProps): gsap.Context => {
   return gsap.context(() => {
-    /** 前回のスクロール位置 */
-    let prevScrollTop = window.scrollY;
-
     /** 直前の屋内状態を保持し、変化時のみコールバックを呼び出す */
-    let isCurrentlyInside = false;
+    let isCurrentlyInside: boolean | undefined;
+    let settled: boolean | undefined;
+    const syncCamera = () => {
+      const done = cameraTl.progress() === 1 && doorTl.progress() === 1;
+      if (done !== settled) {
+        settled = done;
+        onCameraSettledChange(done);
+      }
+    };
 
     const handleDoorUpdate = () => {
-      /** 現在のスクロール位置 */
-      const currentScrollTop = window.scrollY;
-
       /** 雨を非表示にするドアの回転角しきい値（ラジアン） */
       const thresholdRad = MathUtils.degToRad(doorHideRainThresholdDeg);
 
-      /** スクロールダウン時で扉の角度が 0° より大きい場合 */
-      if (
-        currentScrollTop > prevScrollTop &&
-        door.rotation.y > MathUtils.degToRad(0) &&
-        room.material instanceof Material
-      ) {
-        room.material.opacity = 1;
-        room.material.needsUpdate = true;
-      }
+      // 途中位置での再読み込みやリサイズでも、現在の扉の角度を反映する。
+      if (room.material instanceof Material)
+        room.material.opacity = door.rotation.y > 0 ? 1 : 0;
 
-      /** スクロールアップ時で扉の角度が 0° の場合 */
-      if (
-        currentScrollTop < prevScrollTop &&
-        door.rotation.y === MathUtils.degToRad(0) &&
-        room.material instanceof Material
-      ) {
-        room.material.opacity = 0;
-        room.material.needsUpdate = true;
-      }
-
-      /** 扇の回転角がしきい値を超えたときのみ屋内外状態の切り替えを通知する */
+      /** 扉の回転角がしきい値を超えたときのみ屋内外状態の切り替えを通知する */
       const nowInside = door.rotation.y >= thresholdRad;
       if (nowInside !== isCurrentlyInside) {
         isCurrentlyInside = nowInside;
         onInsideRoomChange?.(nowInside);
       }
-
-      prevScrollTop = currentScrollTop;
     };
 
     /** カメラ位置アニメーション */
@@ -208,7 +195,7 @@ export const rigCameraAnimation = ({
       .to(camera.position, { ...endPosition });
 
     /** ドア開閉アニメーション */
-    gsap
+    const doorTl = gsap
       .timeline({
         scrollTrigger: {
           trigger: portal,
@@ -221,7 +208,11 @@ export const rigCameraAnimation = ({
       })
       .to(door.rotation, {
         y: MathUtils.degToRad(100),
-        onUpdate: () => handleDoorUpdate(),
+        onUpdate: handleDoorUpdate,
       });
+    doorTl.eventCallback('onUpdate', syncCamera);
+    cameraTl.eventCallback('onUpdate', syncCamera);
+    syncCamera();
+    handleDoorUpdate();
   }, ref);
 };

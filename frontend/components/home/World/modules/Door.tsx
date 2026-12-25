@@ -25,12 +25,12 @@ import {
   HOME_WORLD_SCENE_NAME_ROOM,
   WEATHER_TYPES,
 } from '@/constants/home';
-import { type OpenWeatherCurrentData, type TimePoint } from '@/types/api';
+import { type SceneWeather, type TimePoint } from '@/types/api';
 import { getEnvMapIntensity } from '@/utils/world';
 
 type Props = {
-  /** Open Weather API から返される現在の天候データのレスポンス全体 */
-  currentWeatherData: OpenWeatherCurrentData | null;
+  /** シーンに反映する天候データ */
+  currentWeatherData: SceneWeather | null;
 
   /** 時間帯（朝昼晩） */
   timePoint: TimePoint;

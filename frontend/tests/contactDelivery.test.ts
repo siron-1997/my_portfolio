@@ -1,0 +1,40 @@
+import { NextRequest } from 'next/server';
+
+import { afterEach, expect, test, vi } from 'vitest';
+
+import { POST } from '@/app/api/contact/route';
+
+const send = vi.hoisted(() => vi.fn());
+vi.mock('resend', () => ({
+  Resend: class {
+    emails = { send };
+  },
+}));
+vi.mock('@/constants/common', () => ({ IS_DEV: false }));
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+  send.mockReset();
+});
+test.each([0, 1, 2])(
+  '問い合わせの送信が%d件成功した時の結果',
+  async (count) => {
+    vi.stubEnv('RESEND_API_KEY', 'test-only');
+    vi.spyOn(console, 'info').mockImplementation(() => {});
+    const ok = { error: null };
+    for (let i = 0; i < count; i++) send.mockResolvedValueOnce(ok);
+    send.mockResolvedValueOnce({ error: { message: 'provider error' } });
+    const response = await POST(
+      new NextRequest('http://localhost/api/contact', {
+        method: 'POST',
+        body: JSON.stringify({
+          name: 'Test',
+          email: 'test@example.invalid',
+          message: 'test',
+        }),
+      }),
+    );
+    expect(send).toHaveBeenCalledTimes(Math.min(count + 1, 2));
+    expect(response.status).toBe(count === 2 ? 200 : 500);
+  },
+);

@@ -72,6 +72,8 @@ export function useCameraFrames(
         });
     }
     const observer = new ResizeObserver(measure);
+    // GLB 読み込み中に Canvas だけが 0×0 になった場合も復帰時に再計測する。
+    observer.observe(canvas);
     regions.forEach((el) => observer.observe(el));
     measure();
     return () => observer.disconnect();

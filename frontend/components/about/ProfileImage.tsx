@@ -43,10 +43,7 @@ const ProfileImage = React.memo((): JSX.Element => {
         className={s.profile_image}
         id={ABOUT_PROFILE_IMAGE_ID}
         fill
-        quality={100}
-        placeholder="blur"
-        blurDataURL={ABOUT_PROFILE_IMAGE_PATH}
-        sizes={'(max-width: 1024px) 90vw, (max-width: 768px) 50vw, 100vw'}
+        sizes="(max-width: 1023px) min(90vw, 350px), (max-width: 1279px) 35vw, 450px"
         priority
       />
     </div>

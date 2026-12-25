@@ -11,10 +11,14 @@ import React, {
 
 import { CameraShake } from '@react-three/drei';
 import { useThree } from '@react-three/fiber';
-import { buttonGroup, useControls, type useCreateStore } from 'leva';
 import { Group, MathUtils, Mesh, Vector3 } from 'three';
 
 import { rigCameraAnimation } from '@/animations/home';
+import {
+  buttonGroup,
+  useControls,
+  type useCreateStore,
+} from '@/components/home/World/debug';
 import { BREAK_POINTS, IS_DEV } from '@/constants/common';
 import {
   HOME_WORLD_CAMERA_SHAKE_MAX_PITCH,
@@ -42,6 +46,7 @@ import {
   HOME_WORLD_SCENE_NAME_ROOM,
 } from '@/constants/home';
 import { useWindowSize } from '@/hooks';
+import { setTerrainHeight } from '@/utils/world/terrain';
 
 /**
  * RigCameraConfig から { start, end, mid } の Vector3 セットを生成するヘルパー。
@@ -64,6 +69,7 @@ type Props = {
   levaStore: ReturnType<typeof useCreateStore>;
 
   /** カメラが扉を通過した際の屋内状態変化コールバック */
+  onCameraSettledChange: (settled: boolean) => void;
   onInsideRoomChange: (isInside: boolean) => void;
 };
 
@@ -72,6 +78,7 @@ const RigCamera = React.memo(
     portalRef,
     doorRef,
     levaStore,
+    onCameraSettledChange,
     onInsideRoomChange,
   }: Props): JSX.Element => {
     /** カメラリグ格納グループの参照 Ref */
@@ -85,6 +92,8 @@ const RigCamera = React.memo(
 
     /** カメラの参照 */
     const camera = useThree((state) => state.camera);
+    const shadowMap = useThree((state) => state.gl.shadowMap);
+    const invalidate = useThree((state) => state.invalidate);
 
     /**
      * 現在のブレークポイントに対応するカメラ始終点・モデル Y・ドアアニメーション設定。
@@ -228,7 +237,7 @@ const RigCamera = React.memo(
         },
         _cameraReset: buttonGroup({
           リセット: () =>
-            levaStore.set(
+            levaStore?.set(
               {
                 'カメラ.debugStartX': currentBpConfig.start.x,
                 'カメラ.debugStartY': currentBpConfig.start.y,
@@ -283,7 +292,7 @@ const RigCamera = React.memo(
     /** ブレークポイント変更時にスライダーを当該 BP のデフォルト値にリセットする（開発環境のみ） */
     useEffect(() => {
       if (!IS_DEV) return;
-      levaStore.set(
+      levaStore?.set(
         {
           'カメラ.debugStartX': currentBpConfig.start.x,
           'カメラ.debugStartY': currentBpConfig.start.y,
@@ -371,7 +380,7 @@ const RigCamera = React.memo(
 
       /** カメラの位置を設定 */
       camera.position.copy(animConfig.startPos);
-      models.position.y = animConfig.modelsY;
+      setTerrainHeight(models, animConfig.modelsY, shadowMap, invalidate);
 
       /** カメラリグ格納グループのアニメーションを初期化 */
       const ctx = rigCameraAnimation({
@@ -385,6 +394,7 @@ const RigCamera = React.memo(
         camera,
         doorAnimStart: animConfig.doorStart,
         doorAnimEnd: animConfig.doorEnd,
+        onCameraSettledChange,
         onInsideRoomChange,
         doorHideRainThresholdDeg: animConfig.rainThreshold,
       });
@@ -397,9 +407,12 @@ const RigCamera = React.memo(
       height,
       scene,
       camera,
+      shadowMap,
+      invalidate,
       portalRef,
       doorRef,
       animConfig,
+      onCameraSettledChange,
       onInsideRoomChange,
     ]);
 

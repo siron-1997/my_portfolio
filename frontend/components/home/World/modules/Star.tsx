@@ -2,9 +2,13 @@
 
 import React, { type JSX, useEffect, useMemo } from 'react';
 
-import { buttonGroup, useControls, type useCreateStore } from 'leva';
 import { MathUtils } from 'three';
 
+import {
+  buttonGroup,
+  useControls,
+  type useCreateStore,
+} from '@/components/home/World/debug';
 import { WORLD_COLOR_PALETTE } from '@/constants/colors';
 import { IS_DEV } from '@/constants/common';
 import {
@@ -18,11 +22,11 @@ import {
   HOME_WORLD_SCENE_NAME_STAR_CONTAINER,
 } from '@/constants/home';
 import { useIsIos } from '@/hooks';
-import { type OpenWeatherCurrentData, type TimePoint } from '@/types/api';
+import { type SceneWeather, type TimePoint } from '@/types/api';
 
 type Props = {
-  /** Open Weather API から返される現在の天候データのレスポンス全体 */
-  currentWeatherData: OpenWeatherCurrentData | null;
+  /** シーンに反映する天候データ */
+  currentWeatherData: SceneWeather | null;
 
   /** 時間帯（朝昼晩） */
   timePoint: TimePoint;
@@ -115,7 +119,7 @@ const Star = React.memo(
         debugZMax: HOME_WORLD_DEBUG_STAR_CONTROLS.zMax,
         _starReset: buttonGroup({
           リセット: () =>
-            levaStore.set(
+            levaStore?.set(
               {
                 '星.debugVisible': defaults.visible,
                 '星.debugColor': defaults.color,
@@ -182,7 +186,7 @@ const Star = React.memo(
     /** 時間帯・雲量が変わったときに星のデフォルト値をリセットする（開発環境のみ） */
     useEffect(() => {
       if (!IS_DEV) return;
-      levaStore.set(
+      levaStore?.set(
         {
           '星.debugVisible': defaults.visible,
           '星.debugOpacity': defaults.opacity,

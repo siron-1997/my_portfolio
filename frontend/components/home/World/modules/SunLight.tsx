@@ -10,7 +10,6 @@ import React, {
 
 import { useHelper } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
-import { buttonGroup, useControls, type useCreateStore } from 'leva';
 import {
   CameraHelper,
   type DirectionalLight,
@@ -18,6 +17,11 @@ import {
   type Object3D,
 } from 'three';
 
+import {
+  buttonGroup,
+  useControls,
+  type useCreateStore,
+} from '@/components/home/World/debug';
 import { TIME_POINT_ENV_COLORS } from '@/constants/colors';
 import { IS_DEV } from '@/constants/common';
 import {
@@ -51,6 +55,7 @@ import { type TimePoint } from '@/types/api';
 import { type WeatherCategory } from '@/utils/world';
 
 type Props = {
+  compact: boolean;
   /** 天気カテゴリ */
   weatherCategory: WeatherCategory;
 
@@ -66,6 +71,7 @@ type Props = {
 
 const SunLight = React.memo(
   ({
+    compact,
     weatherCategory,
     timePoint,
     currentWeatherDescription,
@@ -82,6 +88,14 @@ const SunLight = React.memo(
 
     /** WebGL レンダラー（シャドウマップ再ベイク用） */
     const gl = useThree((state) => state.gl);
+
+    const shadowSize = compact
+      ? HOME_WORLD_SHADOW_MAP_SIZE / 2
+      : HOME_WORLD_SHADOW_MAP_SIZE;
+    // BakeShadows は通常一度だけ描画する。解像度変更時はライトを交換して再ベイクする。
+    useEffect(() => {
+      gl.shadowMap.needsUpdate = true;
+    }, [gl, shadowSize]);
 
     /** 太陽光の輝度を天気・時間帯から計算する */
     const defaultSunIntensity = useMemo<number>(() => {
@@ -173,7 +187,7 @@ const SunLight = React.memo(
         debugShadowBias: HOME_WORLD_DEBUG_SUN_LIGHT_CONTROLS.shadowBias,
         _sunLightReset: buttonGroup({
           リセット: () =>
-            levaStore.set(
+            levaStore?.set(
               {
                 '太陽光.debugColor': defaultSunColor,
                 '太陽光.debugIntensity': defaultSunIntensity,
@@ -315,7 +329,7 @@ const SunLight = React.memo(
     useEffect(() => {
       if (!IS_DEV) return;
 
-      levaStore.set(
+      levaStore?.set(
         {
           '太陽光.debugColor': defaultSunColor,
           '太陽光.debugIntensity': defaultSunIntensity,
@@ -338,10 +352,7 @@ const SunLight = React.memo(
         color={color}
         intensity={intensity}
         position={HOME_WORLD_SUN_LIGHT_POSITION}
-        shadow-mapSize={[
-          HOME_WORLD_SHADOW_MAP_SIZE,
-          HOME_WORLD_SHADOW_MAP_SIZE,
-        ]}
+        shadow-mapSize={[shadowSize, shadowSize]}
         shadow-camera-near={HOME_WORLD_SHADOW_CAMERA_NEAR}
         shadow-camera-far={shadowCameraFar}
         shadow-camera-left={shadowCameraLeft}

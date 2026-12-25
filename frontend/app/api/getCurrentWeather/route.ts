@@ -69,11 +69,8 @@ export async function POST(request: NextRequest) {
 
     /** API キーが設定されていない場合のエラーハンドリング */
     if (!apiKey) {
-      if (IS_DEV) {
-        console.error(
-          LOG_MESSAGES.MISSING_ENV_VARIABLE('OPEN_WEATHER_API_KEY'),
-        );
-      }
+      // ローカルでは既定の空を使い、定期取得を停止する。
+      if (IS_DEV) return new Response(null, { status: 204 });
       return createResponse(false, 'API キーが設定されていません', null, 500);
     }
 
@@ -81,7 +78,10 @@ export async function POST(request: NextRequest) {
     const url = `https://api.openweathermap.org/data/2.5/weather?lat=${latitude}&lon=${longitude}&appid=${apiKey}`;
 
     /** OpenWeather API からデータを取得 */
-    const res = await axios.get<OpenWeatherCurrentData>(url);
+    const res = await axios.get<OpenWeatherCurrentData>(url, {
+      timeout: 6500,
+      signal: request.signal,
+    });
 
     if (IS_DEV) console.info(`${apiName}: 取得成功`);
     const data = res.data;
@@ -115,7 +115,8 @@ export async function POST(request: NextRequest) {
     const endSunrise = startSunrise + 1;
 
     /** 日の入りの時間帯を設定 */
-    const startSunset = sunsetTime.getUTCHours() + sunsetTime.getUTCMinutes() / 100;
+    const startSunset =
+      sunsetTime.getUTCHours() + sunsetTime.getUTCMinutes() / 100;
     const endSunset = startSunset + 1;
 
     /** 昼の時間帯を設定 */

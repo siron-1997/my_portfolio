@@ -15,6 +15,7 @@ import s from '@/styles/common/button/Toggle.module.css';
 import { type ViewerStatus, type WorkThreeDAction } from '@/types/contexts';
 
 type Props = {
+  isLoading?: boolean;
   /** ビュワーモードの状態 */
   viewerStatus: ViewerStatus;
 
@@ -26,7 +27,12 @@ type Props = {
 };
 
 export const ToggleButton = React.memo(
-  ({ viewerStatus, toggleButtonRef, dispatch }: Props): JSX.Element => {
+  ({
+    isLoading = false,
+    viewerStatus,
+    toggleButtonRef,
+    dispatch,
+  }: Props): JSX.Element => {
     /** トグルボタン背景の参照 Ref */
     const bgButtonRef = useRef<HTMLDivElement | null>(null);
 
@@ -97,7 +103,7 @@ export const ToggleButton = React.memo(
         <div className={startClassNames}>
           <Typography
             id="start"
-            disabled={viewerStatus !== 'passive'}
+            disabled={isLoading || viewerStatus !== 'passive'}
             onClick={(event) => {
               restoreFocus.current = event.detail === 0;
               if (viewerStatus === 'passive')

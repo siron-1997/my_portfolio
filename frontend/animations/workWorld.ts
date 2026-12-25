@@ -47,6 +47,7 @@ export function atPageEnd(y: number, end: number) {
 }
 
 type Journey = {
+  invalidate: () => void;
   portal: HTMLElement;
   introduction: HTMLElement;
   controls: HTMLElement;
@@ -63,6 +64,7 @@ type Journey = {
 };
 
 export function sectionsAnimation({
+  invalidate,
   portal,
   introduction,
   controls,
@@ -82,6 +84,7 @@ export function sectionsAnimation({
   const origin = camera.position.clone();
   const orientationAtScroll = camera.quaternion.clone();
   let switching = false;
+  let introHeight = 0;
   let start = 0,
     intro = 0,
     controlsTop = 0,
@@ -94,6 +97,7 @@ export function sectionsAnimation({
       window.scrollY + el.getBoundingClientRect().top;
     start = top(portal.closest('figure') ?? portal);
     intro = top(introduction);
+    introHeight = introduction.offsetHeight;
     controlsTop = top(controls);
     end =
       document.documentElement.scrollHeight -
@@ -101,6 +105,7 @@ export function sectionsAnimation({
   };
   const render = () => {
     if (camera.userData.isLocked) return;
+    invalidate();
     const { progress, blend } = state;
     if (progress <= 1) first(camera, progress);
     else second(camera, progress - 1);
@@ -129,7 +134,7 @@ export function sectionsAnimation({
     const inControls = atPageEnd(y, end);
     introduction.toggleAttribute(
       'data-past-intro',
-      y > intro + introduction.offsetHeight * 0.12,
+      y > intro + introHeight * 0.12,
     );
     if (active !== inControls) {
       active = inControls;
@@ -152,6 +157,7 @@ export function sectionsAnimation({
         radius,
         CONTROLS_ANIMATION_DURATION,
         finish,
+        invalidate,
       );
     } else if (immediate || reduced) {
       state.progress = target;
@@ -181,7 +187,14 @@ export function sectionsAnimation({
       });
     }
   };
-  const scroll = () => sync(false);
+  let pending = 0;
+  const scroll = () => {
+    if (!pending)
+      pending = requestAnimationFrame(() => {
+        pending = 0;
+        sync(false);
+      });
+  };
   const resize = () => {
     measure();
     sync(true);
@@ -199,6 +212,7 @@ export function sectionsAnimation({
   for (const el of [portal, introduction, controls, document.body])
     observer.observe(el);
   return () => {
+    cancelAnimationFrame(pending);
     motion?.kill();
     observer.disconnect();
     introduction.removeAttribute('data-past-intro');
@@ -214,6 +228,7 @@ export function animateCamera(
   radius: number,
   duration: number,
   onComplete?: () => void,
+  onFrame?: () => void,
 ) {
   const reduced =
     typeof window !== 'undefined' &&
@@ -235,6 +250,7 @@ export function animateCamera(
     duration: reduced ? 0.001 : duration,
     ease: 'power2.inOut',
     onUpdate() {
+      onFrame?.();
       const t = progress.value;
       rotate(t, camera.quaternion);
       camera.position.copy(at(t));

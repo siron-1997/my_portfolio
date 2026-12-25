@@ -35,11 +35,13 @@ type Props = {
   categoryType: string;
 
   /** カードの種類 */
+  count?: number;
   type: 'work' | 'home';
 };
 
 const CustomCard = React.memo(
   ({
+    count = 3,
     image = '',
     alt = '',
     link = '',
@@ -62,7 +64,13 @@ const CustomCard = React.memo(
                   alt={alt}
                   width={520}
                   height={390}
-                  sizes="(max-width: 767px) 92vw, (max-width: 1023px) 46vw, (max-width: 1536px) 31vw, 520px"
+                  sizes={
+                    count === 1
+                      ? 'min(92vw, 420px)'
+                      : count === 2
+                        ? '(max-width: 767px) min(92vw, 420px), min(46vw, 520px)'
+                        : '(max-width: 767px) min(92vw, 420px), (max-width: 1023px) 46vw, min(31vw, 540px)'
+                  }
                 />
               </Link>
             </CardMedia>

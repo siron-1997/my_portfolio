@@ -73,6 +73,7 @@ const Contents = React.memo(
         )}
         {selectedWorks.map((work: WorkCard) => (
           <Card
+            count={selectedWorks.length}
             key={work.slug}
             image={work.image_url}
             alt={work.alternative_text}

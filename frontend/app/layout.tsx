@@ -17,23 +17,6 @@ declare global {
   }
 }
 
-/** Noto Sans JP フォントの設定 */
-const notoSansJP = localFont({
-  src: [
-    {
-      path: '../public/fonts/Noto_Sans_JP/NotoSansJP-Bold.woff2',
-      weight: '700',
-    },
-    {
-      path: '../public/fonts/Noto_Sans_JP/NotoSansJP-Regular.woff2',
-      weight: '400',
-    },
-  ],
-  preload: false,
-  variable: '--font-noto-sans-jp',
-  display: 'swap',
-});
-
 /** Roboto フォントの設定 */
 const roboto = localFont({
   src: [
@@ -41,6 +24,7 @@ const roboto = localFont({
     { path: '../public/fonts/Roboto/Roboto-Medium.woff2', weight: '500' },
     { path: '../public/fonts/Roboto/Roboto-Regular.woff2', weight: '400' },
   ],
+  preload: false,
   variable: '--font-roboto',
   display: 'swap',
 });
@@ -161,10 +145,7 @@ export default function RootLayout({ children }: Readonly<RootLayoutProps>) {
         )}
       </head>
 
-      <body
-        suppressHydrationWarning
-        className={`${notoSansJP.className} ${roboto.className}`}
-      >
+      <body suppressHydrationWarning className={roboto.variable}>
         {/* ページ読み込み時のトップローダー */}
         <NextTopLoader
           color={APP_THEME_COLORS.navigation}
@@ -180,7 +161,7 @@ export default function RootLayout({ children }: Readonly<RootLayoutProps>) {
         />
 
         {/* メイン */}
-        <ThemeProviderWrapper notoSansJP={notoSansJP} roboto={roboto}>
+        <ThemeProviderWrapper>
           <Header />
           <main>{children}</main>
           <Footer />

@@ -6,18 +6,18 @@ import { WORKS_PORTAL_TITLE } from '@/constants/works';
 import { portfolioCards } from '@/services/portfolio';
 import { getWorkCategories, getWorks } from '@/services/works';
 
-/** ISR 1時間 */
-export const revalidate = 3600;
+// Keep failure fallbacks out of the full route cache.
+export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: WORKS_PORTAL_TITLE,
 };
 
 export default async function Works() {
-  /** ポートフォリオ作品一覧を取得 */
-  const worksData = await getWorks();
-  /** 作品カテゴリ一覧を取得 */
-  const workCategoriesData = await getWorkCategories();
+  const [worksData, workCategoriesData] = await Promise.all([
+    getWorks(),
+    getWorkCategories(),
+  ]);
 
   return (
     <div className="root_container">

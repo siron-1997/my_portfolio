@@ -2,9 +2,13 @@
 
 import React, { type JSX, useEffect, useRef } from 'react';
 
-import { buttonGroup, useControls, type useCreateStore } from 'leva';
 import { type Fog as ThreeFog } from 'three';
 
+import {
+  buttonGroup,
+  useControls,
+  type useCreateStore,
+} from '@/components/home/World/debug';
 import { TIME_POINT_ENV_COLORS } from '@/constants/colors';
 import { IS_DEV } from '@/constants/common';
 import {
@@ -13,11 +17,11 @@ import {
   HOME_WORLD_FOG_FAR_BASE,
   HOME_WORLD_FOG_NEAR,
 } from '@/constants/home';
-import { type OpenWeatherCurrentData, type TimePoint } from '@/types/api';
+import { type SceneWeather, type TimePoint } from '@/types/api';
 
 type Props = {
-  /** Open Weather API から返される現在の天候データのレスポンス全体 */
-  currentWeatherData: OpenWeatherCurrentData | null;
+  /** シーンに反映する天候データ */
+  currentWeatherData: SceneWeather | null;
 
   /** 時間帯（朝昼晩） */
   timePoint: TimePoint;
@@ -57,7 +61,7 @@ const Fog = React.memo(
         debugFar: { ...HOME_WORLD_DEBUG_FOG_CONTROLS.far, value: defaults.far },
         _fogReset: buttonGroup({
           リセット: () =>
-            levaStore.set(
+            levaStore?.set(
               {
                 '霧.debugColor': defaults.color,
                 '霧.debugNear': defaults.near,
@@ -83,7 +87,7 @@ const Fog = React.memo(
     /** 時間帯が変わったときに霧の色をリセットする (開発環境のみ) */
     useEffect(() => {
       if (!ref.current) return;
-      levaStore.set(
+      levaStore?.set(
         { '霧.debugColor': TIME_POINT_ENV_COLORS[timePoint].fog },
         false,
       );
@@ -92,7 +96,7 @@ const Fog = React.memo(
     /** 湿度が変わったときに霧の最大距離をリセットする（開発環境のみ） */
     useEffect(() => {
       if (!IS_DEV) return;
-      levaStore.set({ '霧.debugFar': defaults.far }, false);
+      levaStore?.set({ '霧.debugFar': defaults.far }, false);
     }, [humidity, levaStore, defaults.far]);
 
     /** 霧の状態をデバッグ設定と同期する (開発環境のみ) */

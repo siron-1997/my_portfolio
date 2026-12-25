@@ -36,10 +36,19 @@ const useWindowSize = (): WindowSize => {
     };
 
     handler();
-    window.addEventListener('resize', handler);
+    let frame = 0;
+    const schedule = () => {
+      if (!frame)
+        frame = requestAnimationFrame(() => {
+          frame = 0;
+          handler();
+        });
+    };
+    window.addEventListener('resize', schedule);
 
     return () => {
-      window.removeEventListener('resize', handler);
+      cancelAnimationFrame(frame);
+      window.removeEventListener('resize', schedule);
     };
   }, []);
 

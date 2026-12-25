@@ -26,13 +26,6 @@ export const HOME_WORLD_TERRAIN_MODEL_PATH = '/models/gltf/Geo_Terrain.glb';
 /** ドアモデルのファイルパス */
 export const HOME_WORLD_DOOR_MODEL_PATH = '/models/gltf/Geo_Door.glb';
 
-/** 川水面の法線マップテクスチャファイルパス */
-export const HOME_WORLD_RIVER_NORMALS_TEXTURE =
-  'images/textures/waternormals.jpg';
-
-/** 川水面の法線マップテクスチャサイズ（px） */
-export const HOME_WORLD_RIVER_TEXTURE_SIZE = 512;
-
 /** 薄雲テクスチャのファイルパス */
 export const HOME_WORLD_THIN_CLOUD_TEXTURE = '/images/textures/thin_cloud.png';
 
@@ -341,7 +334,7 @@ export const HOME_WORLD_RIG_CAMERA_POSITIONS: HomeWorldRigCameraPositions = {
 export const HOME_WORLD_SHADOW_MAP_SIZE = 2048;
 
 /** 影のカメラ範囲（正方形の半サイズ） */
-export const HOME_WORLD_SHADOW_CAMERA_HALF_SIZE = 500;
+export const HOME_WORLD_SHADOW_CAMERA_HALF_SIZE = 180;
 
 /** シャドウカメラのニアクリップ距離 */
 export const HOME_WORLD_SHADOW_CAMERA_NEAR = 1;
@@ -353,10 +346,10 @@ export const HOME_WORLD_SHADOW_CAMERA_FAR = 1000;
 export const HOME_WORLD_SHADOW_RADIUS = 1;
 
 /** シャドウのノーマルバイアス */
-export const HOME_WORLD_SHADOW_NORMAL_BIAS = 2.05;
+export const HOME_WORLD_SHADOW_NORMAL_BIAS = 0.12;
 
 /** シャドウのバイアス */
-export const HOME_WORLD_SHADOW_BIAS = 0.0025;
+export const HOME_WORLD_SHADOW_BIAS = -0.0002;
 
 /** 太陽光の位置 */
 export const HOME_WORLD_SUN_LIGHT_POSITION = [50, 50, 50] as const;
@@ -390,8 +383,8 @@ export const HOME_WORLD_SUN_LIGHT_INTENSITY_OFFSET_LUNCH = 0.8;
  *  雷ライトパラメータ
  * ============================================ */
 
-/** 雷ポイントライトの輝度 */
-export const HOME_WORLD_LIGHTNING_LIGHT_INTENSITY = 8000000;
+/** 落雷前は消灯し、屋外に戻るたびに発光するのを防ぐ */
+export const HOME_WORLD_LIGHTNING_LIGHT_INTENSITY = 0;
 
 /** 雷ポイントライトの有効距離 */
 export const HOME_WORLD_LIGHTNING_LIGHT_DISTANCE = 800;
@@ -783,7 +776,7 @@ export const HOME_WORLD_DEBUG_CLOUD_CONTROLS = {
 
 /** Home World デバッグ用：ライトヘルパーコントロール */
 export const HOME_WORLD_DEBUG_LIGHT_HELPER_CONTROLS = {
-  sunLightHelperVisible: { value: true, label: '太陽光ヘルパー表示' },
+  sunLightHelperVisible: { value: false, label: '太陽光ヘルパー表示' },
   lightningHelperVisible: { value: true, label: '雷光ヘルパー表示' },
 };
 
@@ -1142,13 +1135,14 @@ export const HOME_WORLD_DOOR_LIGHT_POSITION = [0, 2.2, 0.1] as const;
  * `PointLightHelper` の `sphereSize` に渡し、実際の照射有効距離（`HOME_WORLD_DOOR_LIGHT_DISTANCE`）と
  * 一致させることで、デバッグ時に光が届く範囲を正確に見えるようにする。
  */
-export const HOME_WORLD_DEBUG_DOOR_LIGHT_HELPER_SIZE = HOME_WORLD_DOOR_LIGHT_DISTANCE;
+export const HOME_WORLD_DEBUG_DOOR_LIGHT_HELPER_SIZE =
+  HOME_WORLD_DOOR_LIGHT_DISTANCE;
 
 /** ============================================
  *  地形モデル（Geo_Terrain.glb）ノード名パターン
  * ============================================ */
 
-/** GPU インスタンシング親ノード名（非表示にして個別ノードのみ使用する） */
+/** GPU インスタンシング親ノード名（個別配置と重複するため読み飛ばす） */
 export const HOME_WORLD_TERRAIN_INSTANCED_TREE_NAME = 'SM_Tree' as const;
 
 /**
@@ -1171,12 +1165,12 @@ export const HOME_WORLD_TERRAIN_MATERIAL_LEAVES = 'M_LeavesA' as const;
 
 /**
  * 地形 GLB 内の川メッシュ名（GLB 作成時のタイプミスで "Rivver" と登録されている）。
- * Water シェーダーオブジェクトに差し替えるために個別に検出する。
+ * 専用の水面シェーダーを適用するために個別に検出する。
  */
 export const HOME_WORLD_TERRAIN_RIVER_NODE_NAME = 'Rivver' as const;
 
 /** 川水面アニメーション速度 */
-export const HOME_WORLD_TERRAIN_RIVER_FLOW_SPEED = 1;
+export const HOME_WORLD_TERRAIN_RIVER_FLOW_SPEED = 4;
 
 /** 川水面のディストーションスケール（波の歪み量） */
 export const HOME_WORLD_TERRAIN_RIVER_DISTORTION_SCALE = 25;
@@ -1186,17 +1180,17 @@ export const HOME_WORLD_DEBUG_RIVER_CONTROLS = {
   color: { label: '川水面の色' },
   distortionScale: {
     value: HOME_WORLD_TERRAIN_RIVER_DISTORTION_SCALE,
-    min: -50,
+    min: 0,
     max: 50,
     step: 0.1,
-    label: '波の歪み',
+    label: '波紋の強さ',
   },
   flowSpeed: {
     value: HOME_WORLD_TERRAIN_RIVER_FLOW_SPEED,
-    min: -1,
-    max: 1,
-    step: 0.001,
-    label: '波の変化速度',
+    min: 0,
+    max: 12,
+    step: 0.1,
+    label: '流速',
   },
 };
 

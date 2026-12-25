@@ -3,13 +3,15 @@
 import React, { useCallback, useLayoutEffect } from 'react';
 import dynamic from 'next/dynamic';
 
+import { useGLTF } from '@react-three/drei';
 import { Canvas } from '@react-three/fiber';
-import { Leva } from 'leva';
 import type { Dispatch, JSX, RefObject } from 'react';
 import { ACESFilmicToneMapping, PCFShadowMap } from 'three';
 
+import { Leva } from '@/components/common/sceneDebug';
 import Experience from '@/components/works/workThreeD/World/Experience';
 import { IS_DEV } from '@/constants/common';
+import { WORK_WORLD_MODEL_API_BASE_PATH } from '@/constants/workThreeD';
 import { useSceneQuality } from '@/hooks/useSceneQuality';
 import s from '@/styles/workThreeD.module.css';
 import { type WorkDetail } from '@/types/api';
@@ -62,6 +64,11 @@ const World = React.memo(
   }: Props): JSX.Element => {
     const { hidden, maxDpr } = useSceneQuality();
 
+    // 部屋と同時に機体の取得を始め、Model と同じ URL と設定でキャッシュを共有する。
+    useLayoutEffect(() => {
+      useGLTF.preload(`${WORK_WORLD_MODEL_API_BASE_PATH}${content.key}`, true);
+    }, [content.key]);
+
     // Reserve the actual footer height even before it scrolls into view.
     useLayoutEffect(() => {
       const layer = controlsRef.current,
@@ -101,7 +108,16 @@ const World = React.memo(
           <Canvas
             shadows={{ type: PCFShadowMap }}
             dpr={[1, maxDpr]}
-            frameloop={hidden ? 'never' : 'always'}
+            frameloop={
+              hidden
+                ? 'never'
+                : IS_DEV ||
+                    isLoading ||
+                    viewerStatus !== 'passive' ||
+                    isStartControls
+                  ? 'always'
+                  : 'demand'
+            }
             gl={{
               antialias: true,
               toneMapping: ACESFilmicToneMapping,
@@ -115,21 +131,23 @@ const World = React.memo(
             {/** 開発環境のみパフォーマンスモニターを表示。ヘッダー高さ（最大 70px）分を下にオフセット */}
             {IS_DEV && <Perf position="top-left" style={{ top: '70px' }} />}
 
-            <Experience
-              content={content}
-              isLoading={isLoading}
-              isInitialControl={isInitialControl}
-              isStartControls={isStartControls}
-              viewerStatus={viewerStatus}
-              currentIndex={currentIndex}
-              isCameraReady={isCameraReady}
-              dispatch={dispatch}
-              portalRef={portalRef}
-              introductionRef={introductionRef}
-              controlsRef={controlsRef}
-              toggleButtonRef={toggleButtonRef}
-              onControlsSorted={onControlsSorted}
-            />
+            <React.Suspense fallback={null}>
+              <Experience
+                content={content}
+                isLoading={isLoading}
+                isInitialControl={isInitialControl}
+                isStartControls={isStartControls}
+                viewerStatus={viewerStatus}
+                currentIndex={currentIndex}
+                isCameraReady={isCameraReady}
+                dispatch={dispatch}
+                portalRef={portalRef}
+                introductionRef={introductionRef}
+                controlsRef={controlsRef}
+                toggleButtonRef={toggleButtonRef}
+                onControlsSorted={onControlsSorted}
+              />
+            </React.Suspense>
           </Canvas>
         </div>
       </>

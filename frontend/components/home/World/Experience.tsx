@@ -9,9 +9,12 @@ import React, {
 } from 'react';
 
 import { BakeShadows } from '@react-three/drei';
-import { useControls, type useCreateStore } from 'leva';
 import { type Group } from 'three';
 
+import {
+  useControls,
+  type useCreateStore,
+} from '@/components/home/World/debug';
 import {
   Clouds,
   Door,
@@ -35,7 +38,7 @@ import {
   WEATHER_TYPES,
 } from '@/constants/home';
 import {
-  type OpenWeatherCurrentData,
+  type SceneWeather,
   type TimePoint,
   type WeatherItem,
 } from '@/types/api';
@@ -49,11 +52,13 @@ const WEATHER_DESCRIPTION_OPTIONS: Record<string, string> = Object.fromEntries(
 );
 
 type Props = {
+  compact: boolean;
   /** portal 要素の参照 Ref */
+  isInsideRoom: boolean;
   portalRef: RefObject<HTMLDivElement | null>;
 
-  /** Open Weather API から返される現在の天候データのレスポンス全体 */
-  currentWeatherData: OpenWeatherCurrentData | null;
+  /** シーンに反映する天候データ */
+  currentWeatherData: SceneWeather | null;
 
   /** 時間帯（朝昼晩） */
   timePoint: TimePoint;
@@ -65,20 +70,24 @@ type Props = {
   levaStore: ReturnType<typeof useCreateStore>;
 
   /** デバッグ上書き後の天気データの状態を更新するコールバック */
-  onEffectiveWeatherDataChange: (data: OpenWeatherCurrentData | null) => void;
+  onEffectiveWeatherDataChange: (data: SceneWeather | null) => void;
 
   /** カメラが扉を通過した際の屋内状態変化コールバック */
+  onCameraSettledChange: (settled: boolean) => void;
   onInsideRoomChange: (isInside: boolean) => void;
 };
 
 const Experience = React.memo(
   ({
+    compact,
+    isInsideRoom,
     portalRef,
     currentWeatherData,
     timePoint,
     setTimePoint,
     levaStore,
     onEffectiveWeatherDataChange,
+    onCameraSettledChange,
     onInsideRoomChange,
   }: Props): JSX.Element => {
     /** ドアの参照 Ref */
@@ -151,40 +160,37 @@ const Experience = React.memo(
      * 天気説明のデバッグ上書きを反映した currentWeatherData。
      * weather 配列と clouds.all を選択した天気説明・雲量スライダーの値で置き換える。
      */
-    const effectiveCurrentWeatherData =
-      useMemo<OpenWeatherCurrentData | null>(() => {
-        /** 開発環境でない場合や天気データが存在しない場合はそのまま返す */
-        if (!IS_DEV || !currentWeatherData) return currentWeatherData;
+    const effectiveCurrentWeatherData = useMemo<SceneWeather | null>(() => {
+      /** API 未設定でも開発時は天気を切り替えられるようにする */
+      if (!IS_DEV) return currentWeatherData;
 
-        /** デバッグ用天気説明に対応する設定を取得 */
-        const config =
-          HOME_WORLD_DEBUG_WEATHER_CONFIGS[debugWeatherDescription];
+      /** デバッグ用天気説明に対応する設定を取得 */
+      const config = HOME_WORLD_DEBUG_WEATHER_CONFIGS[debugWeatherDescription];
 
-        return {
-          ...currentWeatherData,
-          weather: [
-            {
-              id: 0,
-              main: config.main,
-              description: debugWeatherDescription,
-              icon: '',
-            },
-          ],
-          clouds: { all: debugCloudsAll },
-          main: {
-            ...currentWeatherData.main,
-            humidity: debugHumidity,
+      return {
+        ...currentWeatherData,
+        weather: [
+          {
+            id: 0,
+            main: config.main,
+            description: debugWeatherDescription,
+            icon: '',
           },
-          /** rain1h が設定されている天気説明では代表的な降雨量を合成する */
-          rain:
-            config.rain1h !== undefined ? { '1h': config.rain1h } : undefined,
-        };
-      }, [
-        currentWeatherData,
-        debugWeatherDescription,
-        debugCloudsAll,
-        debugHumidity,
-      ]);
+        ],
+        clouds: { all: debugCloudsAll },
+        main: {
+          ...currentWeatherData?.main,
+          humidity: debugHumidity,
+        },
+        /** rain1h が設定されている天気説明では代表的な降雨量を合成する */
+        rain: config.rain1h !== undefined ? { '1h': config.rain1h } : undefined,
+      };
+    }, [
+      currentWeatherData,
+      debugWeatherDescription,
+      debugCloudsAll,
+      debugHumidity,
+    ]);
 
     /** デバッグ上書き後の現在の天気 */
     const effectiveCurrentWeather = useMemo<WeatherItem | undefined>(() => {
@@ -215,7 +221,7 @@ const Experience = React.memo(
     useEffect(() => {
       if (!IS_DEV) return;
       const config = HOME_WORLD_DEBUG_WEATHER_CONFIGS[debugWeatherDescription];
-      levaStore.set(
+      levaStore?.set(
         {
           'タイムポイント.debugCloudsAll': config.cloudsAll,
           'タイムポイント.debugHumidity': config.humidity,
@@ -237,6 +243,8 @@ const Experience = React.memo(
 
         {/** 太陽 */}
         <SunLight
+          key={String(compact)}
+          compact={compact}
           weatherCategory={effectiveWeatherCategory}
           timePoint={timePoint}
           currentWeatherDescription={effectiveCurrentWeather?.description}
@@ -247,6 +255,7 @@ const Experience = React.memo(
         <group name={HOME_WORLD_SCENE_NAME_MODELS}>
           {/** 地形 */}
           <Terrain
+            compact={compact}
             currentWeatherData={effectiveCurrentWeatherData}
             timePoint={timePoint}
             levaStore={levaStore}
@@ -276,6 +285,7 @@ const Experience = React.memo(
 
         {/** 雷 */}
         <Lightning
+          isInsideRoom={isInsideRoom}
           currentWeatherData={effectiveCurrentWeatherData}
           levaStore={levaStore}
         />
@@ -285,6 +295,7 @@ const Experience = React.memo(
           doorRef={doorRef}
           portalRef={portalRef}
           levaStore={levaStore}
+          onCameraSettledChange={onCameraSettledChange}
           onInsideRoomChange={onInsideRoomChange}
         />
 

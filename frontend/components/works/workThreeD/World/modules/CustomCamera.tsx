@@ -70,6 +70,7 @@ const CustomCamera = React.memo(
     onControlsSorted,
   }: Props): JSX.Element => {
     const { width, height } = useThree((state) => state.size);
+    const invalidate = useThree((state) => state.invalidate);
     const gl = useThree((state) => state.gl);
     const controls = useThree((state) => state.controls);
     const fov =
@@ -118,8 +119,7 @@ const CustomCamera = React.memo(
             : 1,
       };
     }, [modelChildren]);
-    const ready =
-      !!layout && modelChildren.length > 0 && width > 0 && height > 0;
+    const ready = !!layout && points.length > 0 && width > 0 && height > 0;
     const paths = useMemo(
       () => ({
         first: scrollPath(section.portal, section.introduction),
@@ -129,6 +129,7 @@ const CustomCamera = React.memo(
       }),
       [section, configs],
     );
+    const initialized = useRef(false);
     const previousIndex = useRef(currentIndex);
     const orbitStart = useRef<{
       position: Vector3;
@@ -155,7 +156,8 @@ const CustomCamera = React.memo(
       if (viewing) return;
       const selected = previousIndex.current !== currentIndex;
       previousIndex.current = currentIndex;
-      return sectionsAnimation({
+      const cleanup = sectionsAnimation({
+        invalidate,
         portal: portalRef.current,
         introduction: introductionRef.current,
         controls: controlsRef.current,
@@ -176,7 +178,14 @@ const CustomCamera = React.memo(
         setReady: (value) =>
           dispatch({ type: 'SET_CAMERA_READY', payload: value }),
       });
+      // 初回のスクロール位置に対応する視点が同期された後に表示・操作を解放する。
+      if (!initialized.current) {
+        initialized.current = true;
+        dispatch({ type: 'SET_LOADING', payload: false });
+      }
+      return cleanup;
     }, [
+      invalidate,
       ready,
       viewing,
       section,

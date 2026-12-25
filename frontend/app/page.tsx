@@ -2,8 +2,8 @@ import { HomeClient } from '@/components/home';
 import { portfolioCards } from '@/services/portfolio';
 import { getWorks } from '@/services/works';
 
-/** ISR 1時間 */
-export const revalidate = 3600;
+// Keep failure fallbacks out of the full route cache.
+export const dynamic = 'force-dynamic';
 
 export default async function Home() {
   /** 取得した作品データ (最大3件) */

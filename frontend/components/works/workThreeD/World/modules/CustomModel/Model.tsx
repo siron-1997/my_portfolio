@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 
 import { useGLTF } from '@react-three/drei';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import type { Dispatch, JSX, SetStateAction } from 'react';
 import type {
   AnimationAction,
@@ -87,9 +87,16 @@ const Model = React.memo(
     );
 
     /** アニメーションを更新 */
+    const invalidate = useThree((s) => s.invalidate);
+    const resetting = useRef<AnimationAction[]>([]);
     useFrame((_, delta) => {
-      if (!actionsRef.current) return;
-      actionsRef.current.update(delta);
+      const mixer = actionsRef.current;
+      if (!mixer || (!isStartControls && !resetting.current.length)) return;
+      mixer.update(Math.min(delta, 0.1));
+      if (!isStartControls) {
+        if (resetting.current.some((a) => a.isRunning())) invalidate();
+        else resetting.current = [];
+      }
     });
 
     /**
@@ -166,6 +173,7 @@ const Model = React.memo(
      */
     useEffect(() => {
       if (isStartControls) {
+        resetting.current = [];
         wasStartControlsRef.current = true;
         return;
       }
@@ -182,10 +190,13 @@ const Model = React.memo(
       /** 全 _E_ アニメーションを再生してモデルを初期ポーズに戻す */
       gltf.animations.forEach((clip: AnimationClip) => {
         if (clip.name.includes('_E_')) {
-          actionsRef.current!.clipAction(clip).reset().play();
+          const reset = actionsRef.current!.clipAction(clip);
+          reset.clampWhenFinished = true;
+          resetting.current.push(reset.reset().setLoop(LoopOnce, 1).play());
         }
       });
-    }, [isStartControls, gltf]);
+      invalidate();
+    }, [isStartControls, gltf, invalidate]);
 
     /**
      * currentIndex または isStartControls 変化時にモデルアニメーションを制御する。

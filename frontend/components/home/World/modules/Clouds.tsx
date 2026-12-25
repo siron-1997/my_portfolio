@@ -1,12 +1,16 @@
 'use client';
 
-import React, { type JSX, useEffect, useMemo } from 'react';
+import React, { type JSX, Suspense, useEffect, useMemo } from 'react';
 
 import { useTexture } from '@react-three/drei';
 import { useThree } from '@react-three/fiber';
-import { buttonGroup, useControls, type useCreateStore } from 'leva';
 import { FrontSide, MathUtils, RepeatWrapping } from 'three';
 
+import {
+  buttonGroup,
+  useControls,
+  type useCreateStore,
+} from '@/components/home/World/debug';
 import { IS_DEV } from '@/constants/common';
 import {
   DEFAULT_WEATHER,
@@ -29,7 +33,7 @@ import {
   WEATHER_TYPES,
 } from '@/constants/home';
 import { useIsIos } from '@/hooks';
-import { type OpenWeatherCurrentData, type TimePoint } from '@/types/api';
+import { type SceneWeather, type TimePoint } from '@/types/api';
 import {
   getEnvMapIntensity,
   getWeatherCategory,
@@ -37,8 +41,8 @@ import {
 } from '@/utils/world';
 
 type Props = {
-  /** Open Weather API から返される現在の天候データのレスポンス全体 */
-  currentWeatherData: OpenWeatherCurrentData | null;
+  /** シーンに反映する天候データ */
+  currentWeatherData: SceneWeather | null;
 
   /** 時間帯（朝昼晩） */
   timePoint: TimePoint;
@@ -54,12 +58,6 @@ const Clouds = React.memo(
 
     /** 環境マップを取得 */
     const environment = useThree((state) => state.scene.environment);
-
-    /** 薄雲テクスチャーを読み込み */
-    const thinTexture = useTexture(HOME_WORLD_THIN_CLOUD_TEXTURE);
-
-    /** 厚雲テクスチャーを読み込み */
-    const thickTexture = useTexture(HOME_WORLD_THICK_CLOUD_TEXTURE);
 
     /** 雲量を取得（デフォルトは 0） */
     const cloudsAll = currentWeatherData?.clouds?.all || 0;
@@ -151,7 +149,7 @@ const Clouds = React.memo(
           HOME_WORLD_DEBUG_CLOUD_CONTROLS.thickCloudRepeatY,
         _cloudReset: buttonGroup({
           リセット: () =>
-            levaStore.set(
+            levaStore?.set(
               {
                 '雲.debugThinCloudVisible': defaults.thinCloudVisible,
                 '雲.debugThinCloudOpacity':
@@ -344,35 +342,10 @@ const Clouds = React.memo(
       [currentWeather, timePoint],
     );
 
-    /**
-     * テクスチャーの wrapS と wrapT を RepeatWrapping に設定し、
-     * ジオメトリサイズに比例して repeat を更新する。
-     * 幅・高さが変わるたびに再計算することで、テクスチャーが引き伸ばされるのを防ぐ。
-     */
-    useEffect(() => {
-      thinTexture.wrapS = thinTexture.wrapT = RepeatWrapping;
-      thinTexture.repeat.set(thinCloudRepeatX, thinCloudRepeatY);
-      thickTexture.wrapS = thickTexture.wrapT = RepeatWrapping;
-      thickTexture.repeat.set(thickCloudRepeatX, thickCloudRepeatY);
-      thinTexture.needsUpdate = true;
-      thickTexture.needsUpdate = true;
-    }, [
-      thinTexture,
-      thickTexture,
-      thinCloudWidth,
-      thinCloudHeight,
-      thickCloudWidth,
-      thickCloudHeight,
-      thinCloudRepeatX,
-      thinCloudRepeatY,
-      thickCloudRepeatX,
-      thickCloudRepeatY,
-    ]);
-
     /** 天気カテゴリ・雲量が変わったときに雲の表示状態と透明度をリセットする（開発環境のみ） */
     useEffect(() => {
       if (!IS_DEV) return;
-      levaStore.set(
+      levaStore?.set(
         {
           '雲.debugThinCloudVisible': defaults.thinCloudVisible,
           '雲.debugThinCloudOpacity': defaults.thinCloudOpacity,
@@ -394,50 +367,60 @@ const Clouds = React.memo(
     return (
       <group name={HOME_WORLD_SCENE_NAME_CLOUDS} renderOrder={2}>
         {/* 薄雲 */}
-        <mesh
-          name={HOME_WORLD_SCENE_NAME_THIN_CLOUD}
-          visible={thinCloudVisible}
-          scale={thinCloudConfig.scale}
-          position={thinCloudPosition}
-          rotation={thinCloudRotation}
-        >
-          <planeGeometry
-            args={[thinCloudWidth as number, thinCloudHeight as number]}
-          />
+        {thinCloudVisible && (
+          <Suspense fallback={null}>
+            <mesh
+              name={HOME_WORLD_SCENE_NAME_THIN_CLOUD}
+              scale={thinCloudConfig.scale}
+              position={thinCloudPosition}
+              rotation={thinCloudRotation}
+            >
+              <planeGeometry
+                args={[thinCloudWidth as number, thinCloudHeight as number]}
+              />
 
-          <meshStandardMaterial
-            map={thinTexture}
-            side={FrontSide}
-            transparent
-            opacity={thinCloudOpacity}
-            envMap={environment}
-            envMapIntensity={envMapIntensity}
-            depthTest
-            depthWrite
-          />
-        </mesh>
+              <CloudMaterial
+                path={HOME_WORLD_THIN_CLOUD_TEXTURE}
+                repeatX={thinCloudRepeatX}
+                repeatY={thinCloudRepeatY}
+                side={FrontSide}
+                transparent
+                opacity={thinCloudOpacity}
+                envMap={environment}
+                envMapIntensity={envMapIntensity}
+                depthTest
+                depthWrite
+              />
+            </mesh>
+          </Suspense>
+        )}
 
         {/* 厚雲 */}
-        <mesh
-          name={HOME_WORLD_SCENE_NAME_THICK_CLOUD}
-          visible={thickCloudVisible}
-          scale={thickCloudConfig.scale}
-          position={thickCloudPosition}
-          rotation={thickCloudRotation}
-        >
-          <planeGeometry args={[thickCloudWidth, thickCloudHeight]} />
+        {thickCloudVisible && (
+          <Suspense fallback={null}>
+            <mesh
+              name={HOME_WORLD_SCENE_NAME_THICK_CLOUD}
+              scale={thickCloudConfig.scale}
+              position={thickCloudPosition}
+              rotation={thickCloudRotation}
+            >
+              <planeGeometry args={[thickCloudWidth, thickCloudHeight]} />
 
-          <meshStandardMaterial
-            map={thickTexture}
-            side={FrontSide}
-            transparent
-            opacity={isIos ? 1.0 : thickCloudOpacity}
-            envMap={environment}
-            envMapIntensity={envMapIntensity}
-            depthTest
-            depthWrite
-          />
-        </mesh>
+              <CloudMaterial
+                path={HOME_WORLD_THICK_CLOUD_TEXTURE}
+                repeatX={thickCloudRepeatX}
+                repeatY={thickCloudRepeatY}
+                side={FrontSide}
+                transparent
+                opacity={isIos ? 1.0 : thickCloudOpacity}
+                envMap={environment}
+                envMapIntensity={envMapIntensity}
+                depthTest
+                depthWrite
+              />
+            </mesh>
+          </Suspense>
+        )}
       </group>
     );
   },
@@ -445,7 +428,22 @@ const Clouds = React.memo(
 
 Clouds.displayName = 'Clouds';
 
-useTexture.preload(HOME_WORLD_THIN_CLOUD_TEXTURE);
-useTexture.preload(HOME_WORLD_THICK_CLOUD_TEXTURE);
-
+function CloudMaterial({
+  path,
+  repeatX,
+  repeatY,
+  ...props
+}: {
+  path: string;
+  repeatX: number;
+  repeatY: number;
+} & React.ComponentProps<'meshStandardMaterial'>) {
+  const texture = useTexture(path);
+  useEffect(() => {
+    texture.wrapS = texture.wrapT = RepeatWrapping;
+    texture.repeat.set(repeatX, repeatY);
+    texture.needsUpdate = true;
+  }, [texture, repeatX, repeatY]);
+  return <meshStandardMaterial map={texture} {...props} />;
+}
 export default Clouds;

@@ -4,7 +4,7 @@ import { Html } from '@react-three/drei';
 import type { Dispatch, JSX } from 'react';
 import { type Object3D } from 'three';
 
-import { NumberedCircled } from '@/components/common';
+import NumberedCircled from '@/components/common/NumberedCircled';
 import { APP_THEME_COLORS, WORK_THREE_D_UI_COLORS } from '@/constants/colors';
 import { BREAK_POINTS } from '@/constants/common';
 import { WORK_WORLD_NAVIGATION_SECTION_REGEX } from '@/constants/workThreeD';

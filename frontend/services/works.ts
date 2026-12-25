@@ -1,69 +1,58 @@
-import { type GetWorksParams, type WorkCategory,type WorkSummary } from '@/types/api';
+import 'server-only';
 
-/**
- * ポートフォリオ作品一覧を取得する。
- *
- * @param params - 取得件数の指定
- * @returns {Promise<WorkSummary[]>} 作品一覧
- 
- *
- * @example
- * await getWorks({});
- */
-export async function getWorks({ limit }: GetWorksParams = {}): Promise<
-  WorkSummary[]
-> {
-  try {
-    const url = new URL(`${process.env.BASE_URL}/api/supabase/works`);
-    if (limit) {
-      url.searchParams.set('limit', limit.toString());
-    }
-    const res = await fetch(url.toString(), {
-      cache: 'no-store',
-    });
+import { unstable_cache } from 'next/cache';
 
-    if (!res.ok) {
-      if (process.env.NODE_ENV === 'development') {
-        console.error('Failed to fetch works data:', res.statusText);
-      }
-      return [];
-    }
+import { supabase } from '@/services/supabase';
+import type {
+  GetWorksParams,
+  WorkCategory,
+  WorkDetail,
+  WorkSummary,
+} from '@/types/api';
 
-    return res.json();
-  } catch (error) {
-    if (process.env.NODE_ENV === 'development') {
-      console.error('Failed to fetch works data:', error);
-    }
-    return [];
-  }
+export async function readWorks(limit?: number): Promise<WorkSummary[]> {
+  let query = supabase.from('v_works').select('*');
+  if (limit !== undefined) query = query.limit(limit);
+  const { data, error } = await query;
+  if (error) throw error;
+  return data.map((row) => ({
+    ...row,
+    image_url: row.image_url
+      ? '/api/supabase/image/' + row.slug
+      : row.image_url,
+  }));
 }
-
-/**
- * 作品カテゴリ一覧を取得する。
- *
- * @returns {Promise<WorkCategory[]>} 作品カテゴリ一覧
- */
-export async function getWorkCategories(): Promise<WorkCategory[]> {
-  try {
-    const res = await fetch(
-      `${process.env.BASE_URL}/api/supabase/work-categories`,
-      {
-        cache: 'no-store',
-      },
-    );
-
-    if (!res.ok) {
-      if (process.env.NODE_ENV === 'development') {
-        console.error('Failed to fetch work categories:', res.statusText);
-      }
-      return [];
-    }
-
-    return res.json();
-  } catch (error) {
-    if (process.env.NODE_ENV === 'development') {
-      console.error('Failed to fetch work categories:', error);
-    }
+export async function readCategories(): Promise<WorkCategory[]> {
+  const { data, error } = await supabase.from('v_work_categories').select('*');
+  if (error) throw error;
+  return data;
+}
+export async function readDetail(key: string): Promise<WorkDetail[]> {
+  const { data, error } = await supabase
+    .from('v_work_detail')
+    .select('*')
+    .eq('key', key);
+  if (error) throw error;
+  return data.map(({ model_url: _removed, ...row }) => row as WorkDetail);
+}
+// Cache only successful public results. Keep the fallback outside the cache.
+const cachedWorks = unstable_cache(readWorks, ['works-v1'], {
+  revalidate: 3600,
+  tags: ['works'],
+});
+const cachedCategories = unstable_cache(readCategories, ['categories-v1'], {
+  revalidate: 3600,
+  tags: ['works'],
+});
+export async function getWorks({ limit }: GetWorksParams = {}) {
+  return cachedWorks(limit).catch((e) => {
+    console.error('Works lookup failed', e.message);
     return [];
-  }
+  });
+}
+export async function getWorkCategories() {
+  return cachedCategories().catch((e) => {
+    console.error('Category lookup failed', e.message);
+    return [];
+  });
 }

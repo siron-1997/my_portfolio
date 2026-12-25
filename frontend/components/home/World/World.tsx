@@ -15,9 +15,9 @@ import dynamic from 'next/dynamic';
 
 import { Canvas } from '@react-three/fiber';
 import axios from 'axios';
-import { LevaPanel, useCreateStore } from 'leva';
 import { PCFShadowMap, ReinhardToneMapping } from 'three';
 
+import { LevaPanel, useCreateStore } from '@/components/home/World/debug';
 import Experience from '@/components/home/World/Experience';
 import { Rain } from '@/components/home/World/modules';
 import { TIME_POINT_ENV_COLORS } from '@/constants/colors';
@@ -31,7 +31,7 @@ import {
 import { useGeolocation } from '@/hooks';
 import { useSceneQuality } from '@/hooks/useSceneQuality';
 import s from '@/styles/home.module.css';
-import { type OpenWeatherCurrentData } from '@/types/api';
+import { type SceneWeather } from '@/types/api';
 import { type TimePoint } from '@/types/api';
 
 type Props = {
@@ -59,16 +59,17 @@ function SceneReady({ setReady }: { setReady: Props['setIsCanvasReady'] }) {
 
 const World = React.memo(
   ({ portalRef, isCanvasReady, setIsCanvasReady }: Props): JSX.Element => {
-    const { hidden, maxDpr, reduced } = useSceneQuality();
+    const { hidden, maxDpr, reduced, compact } = useSceneQuality();
     /** 現在の天気データ */
     const [currentWeatherData, setCurrentWeatherData] =
-      useState<OpenWeatherCurrentData | null>(null);
+      useState<SceneWeather | null>(null);
 
     /** デバッグ上書き後の天気データの状態 */
     const [effectiveWeatherData, setEffectiveWeatherData] =
-      useState<OpenWeatherCurrentData | null>(null);
+      useState<SceneWeather | null>(null);
 
-    /** カメラが扉を通過した際に雨を非表示にするフラグ */
+    /** 雨の非表示と、スクラブ完了後の連続描画停止は別々に判定する。 */
+    const [cameraSettled, setCameraSettled] = useState(false);
     const [isInsideRoom, setIsInsideRoom] = useState<boolean>(false);
 
     /** 時間帯（デフォルトは夜） */
@@ -83,7 +84,7 @@ const World = React.memo(
 
     /** デバッグ上書き後の天気データの状態を更新するコールバック */
     const handleEffectiveWeatherDataChange = useCallback(
-      (data: OpenWeatherCurrentData | null) => setEffectiveWeatherData(data),
+      (data: SceneWeather | null) => setEffectiveWeatherData(data),
       [],
     );
 
@@ -94,44 +95,69 @@ const World = React.memo(
     );
 
     /** 現在の天気情報を取得する処理 */
-    const fetchCurrentWeatherData = useCallback(async (): Promise<void> => {
-      try {
-        const res = await axios.post(
-          '/api/getCurrentWeather',
-          {
-            latitude: coordinates.latitude,
-            longitude: coordinates.longitude,
-          },
-          { timeout: 8000 },
-        );
-        /** 取得に成功したとき */
-        if (res.data.success) {
-          setCurrentWeatherData(res.data.data.data);
-          setTimePoint(res.data.data.timePoint);
-        } else {
-          /** 取得に失敗したとき */
-          if (IS_DEV) console.error('API response error:', res.data.message);
+    const [weatherDisabled, setWeatherDisabled] = useState(false);
+    const fetchCurrentWeatherData = useCallback(
+      async (signal: AbortSignal): Promise<void> => {
+        try {
+          const res = await axios.post(
+            '/api/getCurrentWeather',
+            {
+              latitude: coordinates.latitude,
+              longitude: coordinates.longitude,
+            },
+            { timeout: 8000, signal },
+          );
+          /** 取得に成功したとき */
+          if (signal.aborted) return;
+          if (res.status === 204) {
+            setWeatherDisabled(true);
+            return;
+          }
+          if (res.data.success) {
+            setCurrentWeatherData(res.data.data.data);
+            setTimePoint(res.data.data.timePoint);
+          } else {
+            /** 取得に失敗したとき */
+            if (IS_DEV) console.error('API response error:', res.data.message);
+          }
+        } catch (error) {
+          if (signal.aborted) return;
+          /** 取得中にエラーが発生した場合の処理 */
+          if (IS_DEV) console.error('current weather data error', error);
         }
-      } catch (error) {
-        /** 取得中にエラーが発生した場合の処理 */
-        if (IS_DEV) console.error('current weather data error', error);
-      }
-    }, [coordinates.latitude, coordinates.longitude]);
+      },
+      [coordinates.latitude, coordinates.longitude],
+    );
 
     useEffect(() => {
       /** 位置情報の共有操作が完了していない場合は取得を中断 */
-      if (!isPermissionHandled) return;
-      fetchCurrentWeatherData();
+      if (!isPermissionHandled || weatherDisabled) return;
+      const controller = new AbortController();
+      let lastRequest = 0;
+      let timer: number | undefined;
+      const refresh = () => {
+        window.clearTimeout(timer);
+        if (document.hidden) return;
+        const now = Date.now();
+        if (now - lastRequest >= HOME_WORLD_WEATHER_FETCH_INTERVAL_MS) {
+          lastRequest = now;
+          void fetchCurrentWeatherData(controller.signal);
+        }
+        timer = window.setTimeout(
+          refresh,
+          HOME_WORLD_WEATHER_FETCH_INTERVAL_MS - (now - lastRequest),
+        );
+      };
+      document.addEventListener('visibilitychange', refresh);
+      refresh();
+      return () => {
+        controller.abort();
+        document.removeEventListener('visibilitychange', refresh);
+        window.clearTimeout(timer);
+      };
+    }, [isPermissionHandled, weatherDisabled, fetchCurrentWeatherData]);
 
-      /** 天気情報の再取得間隔 */
-      const intervalId = setInterval(
-        fetchCurrentWeatherData,
-        HOME_WORLD_WEATHER_FETCH_INTERVAL_MS,
-      );
-
-      return () => clearInterval(intervalId);
-    }, [isPermissionHandled, fetchCurrentWeatherData]);
-
+    const frameloop = hidden ? 'never' : cameraSettled ? 'demand' : 'always';
     // 位置情報や天気を待たず、既定の空で描画を開始する。
     return (
       <>
@@ -147,11 +173,14 @@ const World = React.memo(
             document.body,
           )}
 
-        <div className={s.home_world}>
+        <div
+          className={s.home_world}
+          data-frameloop={IS_DEV ? frameloop : undefined}
+        >
           <Canvas
             shadows={{ type: PCFShadowMap }}
             dpr={[1, maxDpr]}
-            frameloop={hidden ? 'never' : 'always'}
+            frameloop={frameloop}
             gl={{
               antialias: true,
               toneMapping: ReinhardToneMapping,
@@ -179,12 +208,15 @@ const World = React.memo(
             <Suspense fallback={null}>
               <SceneReady setReady={setIsCanvasReady} />
               <Experience
+                compact={compact}
                 portalRef={portalRef}
                 currentWeatherData={currentWeatherData}
                 timePoint={timePoint}
                 setTimePoint={setTimePoint}
                 levaStore={levaStore}
                 onEffectiveWeatherDataChange={handleEffectiveWeatherDataChange}
+                isInsideRoom={isInsideRoom}
+                onCameraSettledChange={setCameraSettled}
                 onInsideRoomChange={handleInsideRoomChange}
               />
             </Suspense>
@@ -193,6 +225,7 @@ const World = React.memo(
           {/* 雨 - メイン Canvas 初期化後にマウントし、Leva パネル内の制御グループが最下部に表示されることを保証する */}
           {isCanvasReady && !hidden && !reduced && (
             <Rain
+              compact={compact}
               currentWeatherData={effectiveWeatherData ?? currentWeatherData}
               levaStore={levaStore}
               isInsideRoom={isInsideRoom}

@@ -2,8 +2,11 @@
 
 import React, { type JSX, useEffect, useRef } from 'react';
 
-import { buttonGroup, useControls, type useCreateStore } from 'leva';
-
+import {
+  buttonGroup,
+  useControls,
+  type useCreateStore,
+} from '@/components/home/World/debug';
 import { WORLD_COLOR_PALETTE } from '@/constants/colors';
 import { BREAK_POINTS, IS_DEV } from '@/constants/common';
 import {
@@ -25,12 +28,13 @@ import {
 } from '@/constants/home';
 import { useWindowSize } from '@/hooks';
 import s from '@/styles/home.module.css';
-import { type OpenWeatherCurrentData, type WeatherItem } from '@/types/api';
+import { type SceneWeather, type WeatherItem } from '@/types/api';
 import { type RainState, type RainStateResult } from '@/types/home';
 
 type Props = {
-  /** Open Weather API から返される現在の天候データのレスポンス全体 */
-  currentWeatherData: OpenWeatherCurrentData | null;
+  compact: boolean;
+  /** シーンに反映する天候データ */
+  currentWeatherData: SceneWeather | null;
 
   /** Leva ストア */
   levaStore: ReturnType<typeof useCreateStore>;
@@ -40,7 +44,12 @@ type Props = {
 };
 
 const Rain = React.memo(
-  ({ currentWeatherData, levaStore, isInsideRoom }: Props): JSX.Element => {
+  ({
+    compact,
+    currentWeatherData,
+    levaStore,
+    isInsideRoom,
+  }: Props): JSX.Element => {
     /** canvas 要素への参照 Ref */
     const ref = useRef<HTMLCanvasElement | null>(null);
 
@@ -54,12 +63,15 @@ const Rain = React.memo(
      * 雨粒のベース数量。
      * API の 1 時間降雨量（mm）にウィンドウ幅に応じた係数を乗じて算出する。
      */
-    const rainFall = currentWeatherData?.rain
+    const amount = currentWeatherData?.rain
       ? currentWeatherData.rain['1h'] *
         (width < BREAK_POINTS.XS
           ? HOME_WORLD_RAIN_FALL_MULTIPLIER_XS
           : HOME_WORLD_RAIN_FALL_MULTIPLIER_BASE)
       : 0;
+
+    // 強い雨でも粒子の更新数を制限する。通常の小雨には影響しない。
+    const rainFall = Math.min(amount, compact ? 1200 : 3000);
 
     /** 雨コントロールのデフォルト値 */
     const defaults = {
@@ -104,7 +116,7 @@ const Rain = React.memo(
         },
         _rainReset: buttonGroup({
           リセット: () =>
-            levaStore.set(
+            levaStore?.set(
               {
                 '雨.debugVisible': defaults.visible,
                 '雨.debugRainAmount': defaults.rainAmount,
@@ -133,7 +145,7 @@ const Rain = React.memo(
     /** 雨量が変わったときに雨コントロールをリセットする（開発環境のみ） */
     useEffect(() => {
       if (!IS_DEV) return;
-      levaStore.set(
+      levaStore?.set(
         {
           '雨.debugVisible': defaults.visible,
           '雨.debugRainAmount': defaults.rainAmount,
@@ -149,7 +161,7 @@ const Rain = React.memo(
 
     useEffect(() => {
       /** canvas 要素・ウィンドウサイズがなければ何もしない */
-      if (!ref.current || !width || !height) return;
+      if (!containerVisible || !ref.current || !width || !height) return;
 
       /** canvas 要素とコンテキストを取得 (取得できない場合は処理を中断) */
       const canvas = ref.current;
@@ -181,17 +193,16 @@ const Rain = React.memo(
       if (!currentWeather) return;
 
       /** Canvas のサイズを設定（回転時の角切れ防止のためオフセット分拡張） */
-      canvas.width =
-        window.outerWidth + HOME_WORLD_RAIN_CANVAS_OVERFLOW_OFFSET * 2;
-      canvas.height =
-        window.outerHeight + HOME_WORLD_RAIN_CANVAS_OVERFLOW_OFFSET * 2;
+      canvas.width = width + HOME_WORLD_RAIN_CANVAS_OVERFLOW_OFFSET * 2;
+      canvas.height = height + HOME_WORLD_RAIN_CANVAS_OVERFLOW_OFFSET * 2;
 
       /** Canvas サイズを保存 */
       const w = canvas.width;
       const h = canvas.height;
 
       /** 雨の状態を取得 */
-      const { color, lineWidth, xSpeed, ySpeed } = _getRainState({
+      const { color, lineWidth, xSpeed, ySpeed, length } = _getRainState({
+        length: IS_DEV ? debugLength : 1.2,
         currentWeather,
         lineWidth: IS_DEV ? debugLineWidth : 2.5,
         xSpeed: IS_DEV
@@ -215,10 +226,6 @@ const Rain = React.memo(
 
       /** 雨粒の配列を生成 */
       const particles = Array.from({ length: effectiveRainAmount }, () => {
-        const { length } = _getRainState({
-          currentWeather,
-          length: IS_DEV ? debugLength : 1.2,
-        });
         return {
           x: Math.random() * w,
           y: Math.random() * h,
@@ -252,12 +259,12 @@ const Rain = React.memo(
        */
       const drawParticles = (): void => {
         ctx.clearRect(0, 0, w, h);
+        ctx.beginPath();
         particles.forEach((p) => {
-          ctx.beginPath();
           ctx.moveTo(p.x, p.y);
           ctx.lineTo(p.x + p.l * p.xs, p.y + p.l * p.ys);
-          ctx.stroke();
         });
+        ctx.stroke();
         /** 雨粒を移動させ、再描画 */
         moveParticles();
         animationFrameId = requestAnimationFrame(drawParticles);
@@ -274,6 +281,7 @@ const Rain = React.memo(
       width,
       height,
       ref,
+      containerVisible,
       effectiveRainAmount,
       debugLineWidth,
       debugLength,
@@ -289,8 +297,8 @@ const Rain = React.memo(
           /** コンテナの表示状態。isInsideRoom は dev/本番を問わず最優先で適用する */
           opacity: containerVisible ? 1 : 0,
           transition: 'opacity 0.3s ease',
-          /** コンテナの表示状態に応じてポインターイベントを制御 */
-          pointerEvents: containerVisible ? 'auto' : 'none',
+          /** 雨がリンク操作を遮らないようにする */
+          pointerEvents: 'none',
         }}
       >
         <canvas

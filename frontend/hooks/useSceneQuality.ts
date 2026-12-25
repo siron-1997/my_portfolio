@@ -23,5 +23,5 @@ export function useSceneQuality() {
       motion.removeEventListener('change', sync);
     };
   }, []);
-  return { hidden, reduced, maxDpr: compact ? 1.5 : 2 };
+  return { hidden, reduced, compact, maxDpr: compact ? 1.5 : 2 };
 }

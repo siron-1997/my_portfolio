@@ -89,6 +89,7 @@ const Introduction = React.memo(
 
             {/** トグルボタン */}
             <ToggleButton
+              isLoading={isLoading}
               viewerStatus={viewerStatus}
               toggleButtonRef={toggleButtonRef}
               dispatch={dispatch}

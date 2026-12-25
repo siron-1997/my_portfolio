@@ -71,6 +71,7 @@ const useGeolocation = (defaultCoordinates: Coordinates): GeolocationResult => {
           setCoordinates(fallback);
           setIsPermissionHandled(true);
         },
+        { timeout: 8000, maximumAge: 300000 },
       );
     } else {
       if (IS_DEV) {

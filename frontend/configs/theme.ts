@@ -6,7 +6,6 @@ import { BREAK_POINTS } from '@/constants/common';
 
 /** カスタム Typography バリアントのプロパティ定義 */
 type CustomTypographyVariantProps = {
-  logo: React.CSSProperties;
   p: React.CSSProperties;
   tag: React.CSSProperties;
   label: React.CSSProperties;
@@ -26,9 +25,13 @@ type CustomTypographyVariantProps = {
 
 declare module '@mui/material/styles' {
   /** ランタイム型: Typography コンポーネントの variant に使用 */
-  interface TypographyVariants extends CustomTypographyVariantProps {}
+  interface TypographyVariants extends CustomTypographyVariantProps {
+    logo: React.CSSProperties;
+  }
   /** createTheme 型: テーマ定義時の型チェックに使用 */
-  interface TypographyVariantsOptions extends CustomTypographyVariantProps {}
+  interface TypographyVariantsOptions extends CustomTypographyVariantProps {
+    logo: React.CSSProperties;
+  }
 }
 declare module '@mui/material/Typography' {
   interface TypographyPropsVariantOverrides {
@@ -47,7 +50,7 @@ declare module '@mui/material/Typography' {
 /**
  * アプリケーション全体の MUI テーマ定義。
  * ブレークポイント・パレット・タイポグラフィ・コンポーネント override を一元管理する。
- * フォントファミリーは ThemeProviderWrapper で next/font の CSS 変数を注入して上書きする。
+ * フォントは globals.css の共通変数を使う。
  */
 export const theme = createTheme({
   breakpoints: {
@@ -71,11 +74,7 @@ export const theme = createTheme({
     },
   },
   typography: {
-    fontFamily: [
-      'var(--font-noto-sans-jp)',
-      'var(--font-roboto)',
-      'sans-serif',
-    ].join(','),
+    fontFamily: 'var(--portfolio-font, sans-serif)',
     logo: {
       fontSize: 30,
       lineHeight: 1,

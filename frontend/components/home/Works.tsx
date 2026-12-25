@@ -52,6 +52,7 @@ const Works = React.memo(({ data }: Props): JSX.Element => {
           <div className={s.contents} id="works-cards">
             {data.map((item: WorkCard) => (
               <Card
+                count={data.length}
                 key={item.slug}
                 image={item.image_url}
                 alt={item.alternative_text}

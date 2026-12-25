@@ -34,8 +34,9 @@ body {
 body {
   color: var(--foreground);
   background: var(--background);
-  font-family:
-    var(--font-noto-sans-jp), var(--font-roboto), Arial, Helvetica, sans-serif;
+  --portfolio-font:
+    var(--font-roboto, Arial), 'Noto Sans JP', 'Yu Gothic', sans-serif;
+  font-family: var(--portfolio-font);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }

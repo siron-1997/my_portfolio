@@ -26,7 +26,12 @@ const Navigation = React.memo(
         <ul>
           {SITE_MAP.map((item, i) => (
             <li key={i}>
-              <Link href={item.href} onClick={closeDrawer} className={s.link}>
+              <Link
+                prefetch={item.href === '/contact' ? false : undefined}
+                href={item.href}
+                onClick={closeDrawer}
+                className={s.link}
+              >
                 <Typography component="p" variant="p">
                   {item.title}
                 </Typography>

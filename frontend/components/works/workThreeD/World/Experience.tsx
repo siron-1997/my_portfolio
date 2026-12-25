@@ -4,8 +4,6 @@ import React, { useEffect, useRef, useState } from 'react';
 
 import { useCubeTexture } from '@react-three/drei';
 import { useThree } from '@react-three/fiber';
-import { DepthOfField, EffectComposer } from '@react-three/postprocessing';
-import { folder, useControls } from 'leva';
 import type { JSX } from 'react';
 import {
   type AmbientLight,
@@ -13,6 +11,7 @@ import {
   type PerspectiveCamera,
 } from 'three';
 
+import { folder, useControls } from '@/components/common/sceneDebug';
 import type { WorldProps } from '@/components/works/workThreeD/World';
 import {
   CustomCamera,
@@ -43,6 +42,7 @@ import { useWindowSize } from '@/hooks';
 import type { WorkControl } from '@/types/api';
 import { type ModelChildren } from '@/types/world';
 
+const FocusEffect = React.lazy(() => import('./FocusEffect'));
 type Props = WorldProps & {
   /** GLB 数値順ソート済み Controls データを通知するコールバック */
   onControlsSorted: (sortedControls: WorkControl[]) => void;
@@ -64,12 +64,6 @@ const Experience = React.memo(
     toggleButtonRef,
     onControlsSorted,
   }: Props): JSX.Element => {
-    // useGLTF が解決し、シーンがマウントされてから操作を解放する。
-    useEffect(() => {
-      dispatch({ type: 'SET_LOADING', payload: false });
-      return () => dispatch({ type: 'SET_LOADING', payload: true });
-    }, [dispatch]);
-
     /** 環境光の参照 Ref */
     const ambientLightRef = useRef<AmbientLight | null>(null);
 
@@ -225,20 +219,31 @@ const Experience = React.memo(
       });
 
     /** Three.js のシーンオブジェクトへ環境マップを適用する */
-    useEffect(() => {
+    React.useLayoutEffect(() => {
       scene.environment = cubeTexture;
-      scene.background = cubeTexture;
+      scene.background = isLoading ? null : cubeTexture;
       scene.environmentIntensity = WORK_WORLD_SCENE_ENV_INTENSITY;
-    }, [cubeTexture, scene]);
+    }, [cubeTexture, scene, isLoading]);
 
     /** カメラの leva コントロール値を Three.js オブジェクトへ同期する (開発環境のみ) */
-    const initializedCamera = useRef(false);
+    const lastDebugPose = useRef<number[]>([]);
     useEffect(() => {
-      if (!initializedCamera.current) {
-        initializedCamera.current = true;
-        return;
-      }
       if (!IS_DEV || !cameraRef.current) return;
+      const pose = [
+        fov,
+        near,
+        far,
+        camPosX,
+        camPosY,
+        camPosZ,
+        camRotX,
+        camRotY,
+        camRotZ,
+      ];
+      const previous = lastDebugPose.current;
+      lastDebugPose.current = pose;
+      // Strict Mode の再実行で初期カメラを上書きしない。
+      if (!previous.length || pose.every((v, i) => v === previous[i])) return;
       cameraRef.current.fov = fov;
       cameraRef.current.near = near;
       cameraRef.current.far = far;
@@ -330,20 +335,22 @@ const Experience = React.memo(
           }
         />
 
-        <CustomModel
-          content={content}
-          isNavigationVisible={isNavigationVisible}
-          setModelChildren={setModelChildren}
-          modelChildren={modelChildren}
-          isInitialControl={isInitialControl}
-          isStartControls={isStartControls}
-          currentIndex={currentIndex}
-          isCameraReady={isCameraReady}
-          dispatch={dispatch}
-        />
+        <group visible={!isLoading}>
+          <CustomModel
+            content={content}
+            isNavigationVisible={isNavigationVisible}
+            setModelChildren={setModelChildren}
+            modelChildren={modelChildren}
+            isInitialControl={isInitialControl}
+            isStartControls={isStartControls}
+            currentIndex={currentIndex}
+            isCameraReady={isCameraReady}
+            dispatch={dispatch}
+          />
 
-        {/* 部屋 */}
-        <Room />
+          {/* 部屋 */}
+          <Room />
+        </group>
 
         {/* カスタムコントロール */}
         <CustomControls viewerStatus={viewerStatus} />
@@ -355,9 +362,9 @@ const Experience = React.memo(
         {!isLoading &&
           width >= BREAK_POINTS.XS &&
           viewerStatus !== 'active' && (
-            <EffectComposer>
+            <React.Suspense fallback={null}>
               {/** 被写界深度の設定 */}
-              <DepthOfField
+              <FocusEffect
                 worldFocusDistance={
                   IS_DEV
                     ? dofWorldFocusDistance
@@ -373,7 +380,7 @@ const Experience = React.memo(
                 }
                 height={WORK_WORLD_DOF_PARAMS.height}
               />
-            </EffectComposer>
+            </React.Suspense>
           )}
       </>
     );
