@@ -1,7 +1,7 @@
 # portfolio_v2
 
 Webエンジニア個人ポートフォリオサイトのモノレポです。  
-Next.js 15 + Strapi v5 + Supabase で構成されています。
+Next.js 16 + Strapi v5 + Supabase で構成されています。
 
 ---
 
@@ -9,7 +9,8 @@ Next.js 15 + Strapi v5 + Supabase で構成されています。
 
 ```
 portfolio_v2/
-├── frontend/   # Next.js 15 (App Router) - フロントエンド
+├── frontend/   # Next.js 16 (App Router) - フロントエンド
+├── desktop/    # Electron - 作品管理アプリ（試作）
 ├── backend/    # Strapi v5 - ヘッドレス CMS (コンテンツ管理)
 └── supabase/   # Supabase - DB / Storage / Edge Functions
 ```
@@ -31,17 +32,17 @@ portfolio_v2/
 
 | 領域                   | 技術           | バージョン    |
 | ---------------------- | -------------- | ------------- |
-| フロントエンド         | Next.js        | 15.5.14       |
+| フロントエンド         | Next.js        | 16.5.3       |
 | フロントエンド         | React          | ^19           |
 | フロントエンド         | TypeScript     | ^5            |
-| フロントエンド         | Three.js / R3F | ^0.183.2 / ^9 |
-| フロントエンド         | GSAP           | ^3.14.2       |
-| フロントエンド         | MUI            | ^5.13.1       |
-| バックエンド           | Strapi         | 5.13.0        |
+| フロントエンド         | Three.js / R3F | 0.182.0 / ^9 |
+| フロントエンド         | GSAP           | ^3.15.1       |
+| フロントエンド         | MUI            | 7.3.11       |
+| バックエンド           | Strapi         | 5.68.0        |
 | バックエンド           | PostgreSQL     | -             |
 | インフラ               | Supabase       | -             |
-| ランタイム             | Node.js        | 22.14.0       |
-| パッケージマネージャー | pnpm           | >=10.0.0      |
+| ランタイム             | Node.js        | 22.23.5（frontend） / 22.14.0（backend）       |
+| パッケージマネージャー | pnpm           | 10.32.1      |
 
 ---
 
@@ -51,8 +52,8 @@ portfolio_v2/
 
 | ツール       | バージョン | 備考                                  |
 | ------------ | ---------- | ------------------------------------- |
-| Node.js      | 22.14.0    | `.nvmrc` 対応。`nvm use` で切り替え可 |
-| pnpm         | >=10.0.0   | `npm install -g pnpm`                 |
+| Node.js      | 22.23.5（frontend） / 22.14.0（backend）    | `.nvmrc` 対応。`nvm use` で切り替え可 |
+| pnpm         | 10.32.1   | `npm install -g pnpm`                 |
 | Supabase CLI | 最新       | `brew install supabase/tap/supabase`  |
 
 ### 手順
@@ -75,8 +76,8 @@ VS Code のコマンドパレット（`Ctrl+Shift+P`）で `Extensions: Show Rec
 #### 2. 依存関係のインストール
 
 ```bash
-cd frontend && pnpm install
-cd ../backend && pnpm install
+(cd frontend && nvm use && pnpm install --frozen-lockfile)
+(cd backend && nvm use && pnpm install --frozen-lockfile)
 ```
 
 #### 2. 環境変数の設定
@@ -95,16 +96,9 @@ cp .env.figma.example .env.figma
 
 各ファイルを開いて実際の値を設定してください。詳細は **環境変数** セクションを参照。
 
-#### 3. Supabase マイグレーションの適用
+#### 3. Supabase の準備
 
-`supabase/migrations/` 内の SQL ファイルを本番プロジェクトに適用します。
-
-```bash
-# Supabase CLI でリモートプロジェクトに push
-supabase db push --project-ref <project-ref>
-```
-
-または Supabase MCP を使って各マイグレーションファイルを実行してください。
+最初に接続先とバックアップを確認し、隔離環境で試してください。既存DBで作品ビューが列変更を妨げる場合は [移行と検証の記録](./docs/issue-follow-up.md) を参照してください。新規DBでは先にStrapiのテーブルが必要です。公開前に [アクセス制御の手順](./docs/security-hardening.md) も確認してください。
 
 #### 4. 各サービスの起動
 
@@ -117,15 +111,19 @@ VS Code のコマンドパレット（`Ctrl+Shift+P`）で `Tasks: Run Task` を
 
 ```bash
 # ターミナル 1: Strapi
-cd backend && pnpm dev
+cd backend && nvm use && pnpm dev
 
 # ターミナル 2: Next.js
-cd frontend && pnpm dev
+cd frontend && nvm use && pnpm dev
 ```
 
 ---
 
 ## 各パッケージの詳細
+
+- [接続設定なしで見本を開く手順](./frontend/README.md#サンプルでのローカル起動)
+- [Issue別の変更と検証結果](./docs/issue-follow-up.md)
+- [管理アプリの準備](./desktop/README.md)
 
 - [frontend/README.md](./frontend/README.md) - Next.js フロントエンド
 - [backend/README.md](./backend/README.md) - Strapi CMS
