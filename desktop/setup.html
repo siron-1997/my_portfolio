@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'"
+    />
+    <title>Portfolio Editor</title>
+    <style>
+      body {
+        background: #12142b;
+        color: #f3f5ff;
+        font: 16px/1.8 system-ui;
+        margin: 0;
+      }
+      main {
+        max-width: 620px;
+        margin: auto;
+        padding: 8vh 36px;
+      }
+      p {
+        color: #c4c9df;
+      }
+      strong {
+        color: #67f0df;
+        letter-spacing: 0.14em;
+      }
+      h1 {
+        margin: 0.4em 0;
+      }
+      textarea {
+        display: block;
+        width: 100%;
+        box-sizing: border-box;
+        padding: 16px;
+        color: inherit;
+        background: #1d213f;
+        border: 1px solid #656a8b;
+        border-radius: 10px;
+        margin: 8px 0 22px;
+      }
+      button {
+        font: inherit;
+        padding: 10px 22px;
+        background: #67f0df;
+        border: 0;
+        border-radius: 8px;
+        cursor: pointer;
+      }
+      output {
+        display: block;
+        margin-top: 15px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <strong>PORTFOLIO EDITOR</strong>
+      <h1>作品管理を始める</h1>
+      <p>
+        管理者から受け取った接続設定を貼り付けてください。通常は終了時に接続情報を破棄します。信頼できる専用端末でのみ使用してください。
+      </p>
+      <form>
+        <label
+          >接続設定（.env 形式）<textarea
+            spellcheck="false"
+            autocomplete="off"
+            rows="10"
+            required
+            maxlength="32768"
+            placeholder="DATABASE_URL=…&#10;SUPABASE_URL=…&#10;SUPABASE_KEY=…&#10;SUPABASE_BUCKET=…&#10;APP_KEYS=…&#10;ほか管理用の鍵"
+          ></textarea>
+        </label>
+        <p>
+          <label
+            ><input type="checkbox" id="remember" />
+            この端末に接続情報を暗号化して保存する</label
+          >
+        </p>
+        <button>接続して管理画面を開く</button
+        ><output aria-live="polite"></output>
+      </form>
+    </main>
+    <script src="setup.js"></script>
+  </body>
+</html>
