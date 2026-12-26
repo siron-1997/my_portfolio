@@ -438,12 +438,15 @@ function CloudMaterial({
   repeatX: number;
   repeatY: number;
 } & React.ComponentProps<'meshStandardMaterial'>) {
-  const texture = useTexture(path);
-  useEffect(() => {
+  const source = useTexture(path);
+  const texture = useMemo(() => {
+    const texture = source.clone();
     texture.wrapS = texture.wrapT = RepeatWrapping;
     texture.repeat.set(repeatX, repeatY);
     texture.needsUpdate = true;
-  }, [texture, repeatX, repeatY]);
+    return texture;
+  }, [source, repeatX, repeatY]);
+  useEffect(() => () => texture.dispose(), [texture]);
   return <meshStandardMaterial map={texture} {...props} />;
 }
 export default Clouds;

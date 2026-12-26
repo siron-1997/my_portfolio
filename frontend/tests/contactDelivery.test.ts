@@ -38,3 +38,27 @@ test.each([0, 1, 2])(
     expect(response.status).toBe(count === 2 ? 200 : 500);
   },
 );
+
+test('自動返信が遅れても通知を重複送信せず、個人情報を記録しない', async () => {
+  vi.stubEnv('RESEND_API_KEY', 'test-only');
+  const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const email = 'private@example.invalid';
+  const pending = Promise.withResolvers<{ error: null }>();
+  send
+    .mockReturnValueOnce(pending.promise)
+    .mockRejectedValueOnce(new Error(email));
+  const response = POST(
+    new NextRequest('http://localhost/api/contact', {
+      method: 'POST',
+      body: JSON.stringify({ email, message: 'private-text' }),
+    }),
+  );
+  await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(1));
+  pending.resolve({ error: null });
+  expect((await response).status).toBe(500);
+  expect(send).toHaveBeenCalledTimes(2);
+  expect(JSON.stringify([info.mock.calls, log.mock.calls])).not.toMatch(
+    /private/,
+  );
+});

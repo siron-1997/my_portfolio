@@ -16,13 +16,14 @@ import { truncateString } from '@/utils';
 type Props = {
   /** ホームページに表示する作品データの配列 */
   data: WorkCard[];
+  compact?: boolean;
 };
 
-const Works = React.memo(({ data }: Props): JSX.Element => {
+const Works = React.memo(({ data, compact }: Props): JSX.Element => {
   /** Works セクションの参照 Ref */
   const ref = useRef<HTMLElement | null>(null);
 
-  const rootClassNames = cn('root_container', s.works);
+  const rootClassNames = cn('root_container', s.works, compact && s.compact);
 
   useEffect(() => {
     if (!ref.current) return;
@@ -37,7 +38,7 @@ const Works = React.memo(({ data }: Props): JSX.Element => {
     return () => {
       ctx.revert();
     };
-  }, []);
+  }, [compact]);
 
   return (
     <div className={rootClassNames}>

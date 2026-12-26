@@ -12,6 +12,10 @@ const config: StorybookConfig = {
     '@storybook/addon-docs',
   ],
   framework: '@storybook/nextjs-vite',
+  async viteFinal(config) {
+    const { mergeConfig } = await import('vite');
+    return mergeConfig(config, { resolve: { alias: { '@': process.cwd() } } });
+  },
   staticDirs: ['../public'],
 };
 export default config;

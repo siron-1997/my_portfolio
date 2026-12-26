@@ -65,6 +65,9 @@ type RigCameraAnimationProps = {
 
   /** カメラと扉の両方が終端に到達したら連続描画を停止する */
   onCameraSettledChange: (settled: boolean) => void;
+
+  /** 連続描画を止めた端末でも、スクロールに合わせて再描画する。 */
+  invalidate: () => void;
   /** ドアの角度に応じて屋外の天候エフェクトを止める */
   onInsideRoomChange?: (isInside: boolean) => void;
 
@@ -144,6 +147,7 @@ export const rigCameraAnimation = ({
   doorAnimStart,
   doorAnimEnd,
   onCameraSettledChange,
+  invalidate,
   onInsideRoomChange,
   doorHideRainThresholdDeg,
 }: RigCameraAnimationProps): gsap.Context => {
@@ -152,6 +156,7 @@ export const rigCameraAnimation = ({
     let isCurrentlyInside: boolean | undefined;
     let settled: boolean | undefined;
     const syncCamera = () => {
+      invalidate();
       const done = cameraTl.progress() === 1 && doorTl.progress() === 1;
       if (done !== settled) {
         settled = done;
@@ -181,7 +186,9 @@ export const rigCameraAnimation = ({
         trigger: portal,
         start: 'top',
         markers: IS_DEV,
-        scrub: 0.7,
+        scrub: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+          ? true
+          : 0.7,
         toggleActions: 'play pause resume pause',
       },
       defaults: {

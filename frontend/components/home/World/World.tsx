@@ -157,7 +157,11 @@ const World = React.memo(
       };
     }, [isPermissionHandled, weatherDisabled, fetchCurrentWeatherData]);
 
-    const frameloop = hidden ? 'never' : cameraSettled ? 'demand' : 'always';
+    const frameloop = hidden
+      ? 'never'
+      : cameraSettled || reduced
+        ? 'demand'
+        : 'always';
     // 位置情報や天気を待たず、既定の空で描画を開始する。
     return (
       <>

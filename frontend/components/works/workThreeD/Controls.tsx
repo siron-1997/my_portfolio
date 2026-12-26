@@ -84,7 +84,12 @@ const Controls = React.memo(
     }, [controlsRef, isLoading, desktop]);
 
     return (
-      <div className={rootClassNames} id="controls" ref={controlsRef}>
+      <div
+        className={rootClassNames}
+        id="controls"
+        tabIndex={-1}
+        ref={controlsRef}
+      >
         <Container>
           <div data-panel={desktop ? 'list' : 'carousel'}>
             <div data-frame="controls" aria-hidden="true" />
@@ -99,9 +104,15 @@ const Controls = React.memo(
                 {content.controls_description}
               </Typography>
               {content.slug === '3d/rc_plane' && (
-                <Link className={s.nextProject} href="/works/symphony">
-                  次の作品　Symphony →
-                </Link>
+                <nav aria-label="作品の移動">
+                  <Link className={s.nextProject} href="/works/rc-plane-2">
+                    ← 制作ノート
+                  </Link>
+                  {'　'}
+                  <Link className={s.nextProject} href="/works/symphony">
+                    次の作品 Symphony →
+                  </Link>
+                </nav>
               )}
             </section>
 

@@ -1,7 +1,5 @@
 import type React from 'react';
 
-import { WorkCategory } from '@/types/api';
-
 /** HomeContextType の型定義 */
 export type HomeContextType = {
   /** ホームページのポータルセクションのルート要素の ref */

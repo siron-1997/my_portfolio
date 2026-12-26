@@ -7,6 +7,8 @@ const notes = {
   plane: {
     title: 'RC Plane 2',
     label: 'Interactive model',
+    english:
+      'Rotate the aircraft to inspect its wing profile. In Controls, select the landing gear or ailerons to see how each part moves. Use the arrow keys to rotate, Home to reset and Escape to exit.',
     image: '/test/images/rc_plane.png',
     alt: 'RC Plane 2 の機体',
     lead: '飛行機はどうやって傾くのか。機体を一周したら、翼の後ろで動く小さな板に注目してください。',
@@ -36,6 +38,8 @@ const notes = {
   sky: {
     title: 'Symphony',
     label: 'Weather & WebGL',
+    english:
+      'Scroll toward the door and step inside. The sky responds to local weather and time when location access is enabled. You can explore the scene without sharing your location.',
     image: '/images/symphony.svg',
     alt: '星空と水面の間に浮かぶ扉のイメージイラスト',
     lead: '同じ扉に向かう道も、訪れる場所と時間によって空の色が変わります。',
@@ -93,6 +97,10 @@ export default function ProjectNotes({
           sizes="(max-width: 850px) min(89vw, 640px), min(42vw, 517px)"
         />
       </header>
+      <details lang="en">
+        <summary>English overview</summary>
+        <p>{item.english}</p>
+      </details>
       <dl className={s.facts}>
         <div>
           <dt>担当範囲</dt>
@@ -120,7 +128,8 @@ export default function ProjectNotes({
           className={s.noteLink}
           href={project === 'sky' ? '/works/rc-plane-2' : '/works/symphony'}
         >
-          次の制作ノート　{project === 'sky' ? 'RC Plane 2' : 'Symphony'} ↗
+          {project === 'sky' ? '前の作品' : '次の作品'}　
+          {project === 'sky' ? 'RC Plane 2' : 'Symphony'} ↗
         </Link>
       </footer>
     </article>

@@ -1,33 +1,43 @@
 # frontend
 
 個人ポートフォリオサイトのフロントエンドアプリケーション。  
-Next.js 15 (App Router) + Three.js + GSAP で構築しています。
+Next.js 16 (App Router) + Three.js + GSAP で構築しています。
 
 ---
+
+[テスト・キャッシュ・監視の運用手順](../docs/issue-follow-up.md)
+
+## サンプルでのローカル起動
+
+frontend ディレクトリで `nvm use` と `pnpm install --frozen-lockfile` を済ませたら、`pnpm preview:local` を実行し、[ホーム](http://127.0.0.1:17832/) を開きます。終了するには同じターミナルで Ctrl+C を押します。
+
+作品一覧、飛行機の画像、3Dモデルはリポジトリの見本を使います。Supabaseの鍵は不要です。開発モードで起動するため、問い合わせメールは送信されません。CMSのデータ変更はこのプレビューに反映されません。性能測定には本番ビルドを使用してください。
+
+起動中に別のターミナルから同じディレクトリで `pnpm exec playwright install chromium`（初回のみ）、`pnpm test:preview` を実行すると、3Dの開始条件、キーボード操作、作品へのスキップを再検証できます。
 
 ## 技術スタック
 
 | パッケージ                           | バージョン | 用途                             |
 | ------------------------------------ | ---------- | -------------------------------- |
-| `next`                               | 15.5.14    | フレームワーク（App Router）     |
+| `next`                               | 16.5.3    | フレームワーク（App Router）     |
 | `react` / `react-dom`                | ^19        | UI ライブラリ                    |
 | `typescript`                         | ^5         | 型システム                       |
-| `@mui/material`                      | ^5.13.1    | UI コンポーネント                |
+| `@mui/material`                      | 7.3.11    | UI コンポーネント                |
 | `@emotion/react` / `@emotion/styled` | ^11.14.0   | MUI スタイルエンジン             |
-| `gsap`                               | ^3.14.2    | アニメーション                   |
-| `three`                              | ^0.183.2   | 3D レンダリング                  |
+| `gsap`                               | ^3.15.1    | アニメーション                   |
+| `three`                              | ^0.182.0   | 3D レンダリング                  |
 | `@react-three/fiber`                 | ^9         | Three.js の React バインディング |
 | `@react-three/drei`                  | ^10        | Three.js ヘルパー集              |
 | `@react-three/postprocessing`        | ^3.0.4     | ポストプロセスエフェクト         |
-| `@supabase/supabase-js`              | ^2.99.3    | Supabase クライアント            |
-| `axios`                              | ^1.13.6    | HTTP クライアント                |
+| `@supabase/supabase-js`              | ^2.121.0    | Supabase クライアント            |
+| `axios`                              | ^1.23.0    | HTTP クライアント                |
 | `react-hook-form`                    | ^7         | フォーム状態管理・バリデーション |
 | `zod`                                | ^4         | スキーマバリデーション           |
-| `@hookform/resolvers`                | ^4         | RHF × Zod バインディング         |
+| `@hookform/resolvers`                | ^5         | RHF × Zod バインディング         |
 | `resend`                             | ^6         | メール送信（コンタクトフォーム） |
-| `sharp`                              | ^0.34.5    | 画像最適化                       |
-| **Node.js**                          | 22.14.0    | ランタイム                       |
-| **pnpm**                             | >=10.0.0   | パッケージマネージャー           |
+| `sharp`                              | 0.35.5    | 画像最適化                       |
+| **Node.js**                          | 22.23.5    | ランタイム                       |
+| **pnpm**                             | 10.32.1   | パッケージマネージャー           |
 
 ---
 
@@ -36,7 +46,8 @@ Next.js 15 (App Router) + Three.js + GSAP で構築しています。
 ### 1. パッケージインストール
 
 ```bash
-pnpm install
+nvm use
+pnpm install --frozen-lockfile
 ```
 
 ### 2. 環境変数の設定

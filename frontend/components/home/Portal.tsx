@@ -13,18 +13,13 @@ type Props = {
 
   /** Canvas の準備状態フラグ */
   isCanvasReady: boolean;
+  onStart?: () => void;
 };
 
 const Portal = React.memo(
-  ({ portalRef, isCanvasReady }: Props): JSX.Element => {
+  ({ portalRef, isCanvasReady, onStart }: Props): JSX.Element => {
     useEffect(() => {
-      if (!portalRef.current) return;
-
-      /** Canvas の準備が完了していない場合はスクロールをリセット */
-      if (!isCanvasReady) {
-        window.scrollTo(0, 0);
-        return;
-      }
+      if (!portalRef.current || !isCanvasReady) return;
 
       /** Portal アニメーションを初期化 */
       const ctx = portalAnimation({
@@ -44,7 +39,9 @@ const Portal = React.memo(
           <p className={s.role}>
             Junpei Oue <span>/</span> Creative Developer &amp; 3D Artist
           </p>
-          <h1 id="portal-title">{HOME_PORTAL_TITLE}</h1>
+          <h1 id="portal-title" tabIndex={-1}>
+            {HOME_PORTAL_TITLE}
+          </h1>
           <p className={s.lead}>
             彫刻で学んだ立体の見方を、
             <wbr />
@@ -56,6 +53,11 @@ const Portal = React.memo(
             </Link>
             <Link href="/about">プロフィール</Link>
           </nav>
+          {onStart && (
+            <button type="button" className={s.startScene} onClick={onStart}>
+              空を3Dで体験する
+            </button>
+          )}
           <Link className={s.sky} href="/works/symphony">
             この空と天気の関係を読む ↗
           </Link>

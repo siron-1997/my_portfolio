@@ -10,12 +10,27 @@ import type {
   WorkSummary,
 } from '@/types/api';
 
-export async function readWorks(limit?: number): Promise<WorkSummary[]> {
+export async function readWorks(
+  limit?: number,
+  before?: number,
+): Promise<WorkSummary[]> {
+  if (
+    limit !== undefined &&
+    (!Number.isInteger(limit) || limit < 1 || limit > 100)
+  )
+    throw new RangeError('Invalid work limit');
   let query = supabase
     .from('v_works')
     .select(
       'id,title,description,slug,created,created_at,image_url,alternative_text,category_key,category_name',
     );
+  /** ページングを明示した場合だけ、一意なIDの降順で取得する。 */
+  if (before !== undefined) {
+    if (!Number.isSafeInteger(before) || before < 0 || limit === undefined)
+      throw new RangeError('Invalid cursor');
+    query = query.order('id', { ascending: false });
+    if (before > 0) query = query.lt('id', before);
+  }
   if (limit !== undefined) query = query.limit(limit);
   const { data, error } = await query;
   if (error) throw error;

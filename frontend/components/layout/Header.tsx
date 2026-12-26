@@ -34,13 +34,13 @@ const Header = (): JSX.Element => {
   }, []);
 
   useEffect(() => {
-    /** ウィンドウ幅が未定義またはSM未満の場合はスキップ */
-    if (width === undefined || width < BREAK_POINTS.SM) {
-      return;
-    }
-    /** ドロワーを閉じる */
-    closeDrawer();
-  }, [width, closeDrawer]);
+    const desktop = window.matchMedia('(min-width: ' + BREAK_POINTS.SM + 'px)');
+    const onChange = () => {
+      if (desktop.matches) closeDrawer();
+    };
+    desktop.addEventListener('change', onChange);
+    return () => desktop.removeEventListener('change', onChange);
+  }, [closeDrawer]);
 
   return (
     <header className={s.header}>

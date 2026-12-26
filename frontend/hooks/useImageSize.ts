@@ -1,8 +1,8 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
-
 import { BREAK_POINTS } from '@/constants/common';
+
+import useWindowSize from './useWindowSize';
 
 /** 画像の表示幅・高さ */
 type ImageSize = {
@@ -52,55 +52,13 @@ type ImageSizeConfig = {
  * });
  */
 const useImageSize = (config: ImageSizeConfig): ImageSize => {
-  /** 画像サイズの状態 */
-  const [sizes, setSizes] = useState<ImageSize>({
-    pointWidth: 0,
-    pointHeight: 0,
-  });
-
-  /** config の参照を常に最新に保ちつつ、呼び出し側のオブジェクトリテラル再生成による無限ループを防止 */
-  const configRef = useRef(config);
-  configRef.current = config;
-
-  const handleResize = useCallback((): void => {
-    const width = window.innerWidth;
-    const c = configRef.current;
-
-    /** ウィンドウ幅に応じて画像サイズを変更 */
-    switch (true) {
-      case width < BREAK_POINTS.XS:
-        setSizes(c.sm);
-        break;
-      case width >= BREAK_POINTS.XS && width < BREAK_POINTS.SM:
-        setSizes(c.md);
-        break;
-      case width >= BREAK_POINTS.SM && width < BREAK_POINTS.LG:
-        setSizes(c.lg);
-        break;
-      case width >= BREAK_POINTS.LG && width < BREAK_POINTS.XL:
-        setSizes(c.xl);
-        break;
-      case width >= BREAK_POINTS.XL && width < BREAK_POINTS['2XL']:
-        setSizes(c.xl2);
-        break;
-      case width >= BREAK_POINTS['2XL']:
-        setSizes(c.xl3);
-        break;
-      default:
-        break;
-    }
-  }, []);
-
-  useEffect(() => {
-    handleResize();
-    window.addEventListener('resize', handleResize);
-
-    return () => {
-      window.removeEventListener('resize', handleResize);
-    };
-  }, [handleResize]);
-
-  return sizes;
+  const { width } = useWindowSize();
+  if (width < BREAK_POINTS.XS) return config.sm;
+  if (width < BREAK_POINTS.SM) return config.md;
+  if (width < BREAK_POINTS.LG) return config.lg;
+  if (width < BREAK_POINTS.XL) return config.xl;
+  if (width < BREAK_POINTS['2XL']) return config.xl2;
+  return config.xl3;
 };
 
 export default useImageSize;

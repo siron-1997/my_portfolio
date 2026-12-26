@@ -77,6 +77,10 @@ const Introduction = React.memo(
             {/** 説明文 */}
             <Typography component="p" variant="p" sx={{ maxWidth: 650 }}>
               {content.introduction_description}
+              <small className={s.hint}>
+                Start で開始。ドラッグ・矢印キーで回転、Home で視点を戻し、End
+                または Esc で終了。
+              </small>
             </Typography>
 
             <div data-frame="introduction" aria-hidden="true" />

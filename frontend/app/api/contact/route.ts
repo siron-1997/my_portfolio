@@ -69,11 +69,6 @@ export async function POST(request: NextRequest) {
      * 開発時に不要なエラーが発生するのを防ぐ。
      */
     if (IS_DEV) {
-      console.info(`${apiName}: 開発環境のためメール送信をスキップ`, {
-        to: data.email,
-        name: data.name,
-        message: data.message,
-      });
       return NextResponse.json(
         { message: 'Emails sent successfully' },
         { status: 200 },
@@ -126,8 +121,6 @@ export async function POST(request: NextRequest) {
       throw new Error(autoReplyResult.error.message);
     }
 
-    console.info(LOG_MESSAGES.RESEND_EMAIL_SENT(apiName, data.email));
-
     /** 問い合わせ内容を運営側に送信 */
     const inquiryResult = await resend.emails.send({
       to: myEmail,
@@ -151,21 +144,12 @@ export async function POST(request: NextRequest) {
       throw new Error(inquiryResult.error.message);
     }
 
-    console.info(LOG_MESSAGES.RESEND_EMAIL_SENT(apiName, myEmail));
-
     return NextResponse.json(
       { message: 'Emails sent successfully' },
       { status: 200 },
     );
-  } catch (error: unknown) {
-    if (IS_DEV) {
-      console.error(
-        LOG_MESSAGES.RESEND_ERROR(
-          apiName,
-          error instanceof Error ? error.message : 'An unknown error occurred',
-        ),
-      );
-    }
+  } catch {
+    console.error('contact.delivery_failed');
     return NextResponse.json(
       { error: 'Failed to send emails' },
       { status: 500 },

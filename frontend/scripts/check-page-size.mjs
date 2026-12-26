@@ -2,25 +2,53 @@
 import { readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 
-const { pages } = JSON.parse(
-  readFileSync('.next/app-build-manifest.json', 'utf8'),
+const { rootMainFiles } = JSON.parse(
+  readFileSync('.next/build-manifest.json', 'utf8'),
 );
-// Allow a small margin above the Phase 5 measurements, in KiB.
+
+/** Next 16 Webpack はルートごとにクライアント参照を出力する。 */
+function entryFiles(route) {
+  const path = route === '/layout' ? '/page' : route;
+  const source = readFileSync(
+    '.next/server/app' + path + '_client-reference-manifest.js',
+    'utf8',
+  );
+  const entry = JSON.parse(
+    source
+      .slice(source.indexOf('={', source.indexOf('["/')) + 1)
+      .replace(/;?\s*$/, ''),
+  );
+  const suffix = 'static/chunks/app' + route + '-';
+  const files = Object.values(entry.clientModules)
+    .filter((mod) =>
+      mod.chunks.some((file) => decodeURIComponent(file).startsWith(suffix)),
+    )
+    .flatMap((mod) =>
+      mod.chunks.filter((file) => file.endsWith('.js')).map(decodeURIComponent),
+    );
+  if (!files.length) throw new Error('No files for ' + route);
+  return files;
+}
+
+// Next 16 のランタイムも含む上限（KiB）。Next 15 の旧マニフェストとは計測範囲が異なる。
 const budgets = {
-  '/layout': 170,
-  '/page': 330,
-  '/_not-found/page': 170,
-  '/(pages)/about/page': 230,
-  '/(pages)/contact/page': 265,
-  '/(pages)/works/page': 265,
-  '/(pages)/works/rc-plane-2/page': 170,
-  '/(pages)/works/symphony/page': 170,
-  '/(pages)/works/3d/[slug]/page': 230,
+  '/layout': 205,
+  '/page': 360,
+  '/_not-found/page': 205,
+  '/(pages)/about/page': 260,
+  '/(pages)/contact/page': 300,
+  '/(pages)/works/page': 300,
+  '/(pages)/works/rc-plane-2/page': 205,
+  '/(pages)/works/symphony/page': 205,
+  '/(pages)/works/3d/[slug]/page': 260,
 };
 const sizes = new Map();
 for (const [route, budget] of Object.entries(budgets)) {
-  if (!pages[route]) throw new Error('Missing manifest entry ' + route);
-  const files = new Set([...pages['/layout'], ...pages[route]]);
+  const files = new Set([
+    ...rootMainFiles,
+    ...entryFiles('/layout'),
+    ...entryFiles(route),
+  ]);
   let bytes = 0;
   for (const file of files) {
     if (!file.endsWith('.js')) continue;

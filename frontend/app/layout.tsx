@@ -7,26 +7,17 @@ import type { Metadata } from 'next';
 import NextTopLoader from 'nextjs-toploader';
 
 import { Footer, Header } from '@/components/layout';
+import { site } from '@/configs/site';
 import { APP_THEME_COLORS, COLOR_PALETTE } from '@/constants/colors';
 import { ThemeProviderWrapper } from '@/contexts';
 
-declare global {
-  interface Window {
-    dataLayer: unknown[];
-    gtag: (...args: unknown[]) => void;
-  }
-}
-
 /** Roboto フォントの設定 */
 const roboto = localFont({
-  src: [
-    { path: '../public/fonts/Roboto/Roboto-Bold.woff2', weight: '700' },
-    { path: '../public/fonts/Roboto/Roboto-Medium.woff2', weight: '500' },
-    { path: '../public/fonts/Roboto/Roboto-Regular.woff2', weight: '400' },
-  ],
+  src: '../node_modules/@fontsource-variable/roboto/files/roboto-latin-wght-normal.woff2',
+  weight: '100 900',
   preload: false,
   variable: '--font-roboto',
-  display: 'swap',
+  display: 'optional',
 });
 
 /** サイトオーナー名 */
@@ -34,14 +25,6 @@ const myName = 'Junpei Oue';
 
 const xUserName = '@Jsiron2029';
 
-const site = new URL(
-  process.env.NEXT_PUBLIC_SITE_URL ||
-    (process.env.VERCEL_PROJECT_PRODUCTION_URL &&
-      'https://' + process.env.VERCEL_PROJECT_PRODUCTION_URL) ||
-    process.env.NEXT_PUBLIC_BASE_URL ||
-    process.env.BASE_URL ||
-    'http://localhost:3000',
-);
 const imagePath = new URL('/og', site);
 const description =
   'Junpei Oue のポートフォリオ。3DCGやWeb開発、ブラウザで操作できる立体作品を紹介します。';
@@ -120,27 +103,19 @@ export default function RootLayout({ children }: Readonly<RootLayoutProps>) {
         <meta name="theme-color" content={COLOR_PALETTE.white} />
 
         {/* Google Analytics の設定 */}
-        {googleAnalyticsId && (
+        {googleAnalyticsId && /^G-[A-Z0-9]+$/.test(googleAnalyticsId) && (
           <>
             <Script
               async
               src={`https://www.googletagmanager.com/gtag/js?id=${googleAnalyticsId}`}
               strategy="afterInteractive"
             />
-            <Script
-              id="google-analytics"
-              strategy="afterInteractive"
-              onLoad={() => {
-                window.dataLayer = window.dataLayer || [];
-                window.gtag = (...args: unknown[]) => {
-                  window.dataLayer.push(args);
-                };
-                window.gtag('js', new Date());
-                window.gtag('config', googleAnalyticsId, {
-                  page_path: window.location.pathname,
-                });
-              }}
-            />
+            <Script id="google-analytics" strategy="afterInteractive">
+              {`window.dataLayer = window.dataLayer || [];
+              function gtag(){window.dataLayer.push(arguments);}
+              gtag('js',new Date());
+              gtag('config','${googleAnalyticsId}');`}
+            </Script>
           </>
         )}
       </head>

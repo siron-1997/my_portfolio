@@ -75,12 +75,18 @@ const InputFields = React.memo(
             readOnly={isConfirmStep}
             className={inputNameClassNames}
             suppressHydrationWarning
+            aria-invalid={hasAttemptedAdvance && !!errors.name}
+            aria-describedby={
+              hasAttemptedAdvance && errors.name ? 'name-error' : undefined
+            }
             {...register('name')}
           />
 
           {/** 名前の入力エラー発生時に表示する */}
           {hasAttemptedAdvance && errors.name && (
-            <div className={s.error}>{errors.name.message}</div>
+            <div id="name-error" role="alert" className={s.error}>
+              {errors.name.message}
+            </div>
           )}
         </div>
 
@@ -97,12 +103,18 @@ const InputFields = React.memo(
             readOnly={isConfirmStep}
             className={inputEmailClassNames}
             suppressHydrationWarning
+            aria-invalid={hasAttemptedAdvance && !!errors.email}
+            aria-describedby={
+              hasAttemptedAdvance && errors.email ? 'email-error' : undefined
+            }
             {...register('email')}
           />
 
           {/** メールの入力エラー発生時に表示する */}
           {hasAttemptedAdvance && errors.email && (
-            <div className={s.error}>{errors.email.message}</div>
+            <div id="email-error" role="alert" className={s.error}>
+              {errors.email.message}
+            </div>
           )}
         </div>
 
@@ -118,12 +130,20 @@ const InputFields = React.memo(
             readOnly={isConfirmStep}
             className={inputMessageClassNames}
             suppressHydrationWarning
+            aria-invalid={hasAttemptedAdvance && !!errors.message}
+            aria-describedby={
+              hasAttemptedAdvance && errors.message
+                ? 'message-error'
+                : undefined
+            }
             {...register('message')}
           />
 
           {/* メッセージの入力エラー発生時に表示する */}
           {hasAttemptedAdvance && errors.message && (
-            <div className={s.error}>{errors.message.message}</div>
+            <div id="message-error" role="alert" className={s.error}>
+              {errors.message.message}
+            </div>
           )}
         </div>
       </>

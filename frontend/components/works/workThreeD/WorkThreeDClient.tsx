@@ -2,6 +2,8 @@
 
 import React, { useCallback, useReducer, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
+import Image from 'next/image';
+import Link from 'next/link';
 
 import type { JSX } from 'react';
 
@@ -151,6 +153,33 @@ const WorkThreeDClient = ({ content }: Props): JSX.Element => {
       title={content.title}
       description={content.description}
     >
+      <a
+        className={s.skip}
+        href="#controls"
+        onClick={(event) => {
+          event.preventDefault();
+          window.scrollTo({
+            top: document.documentElement.scrollHeight,
+            behavior: 'instant',
+          });
+          controlsRef.current?.focus({ preventScroll: true });
+        }}
+      >
+        導入をスキップして部位の操作へ
+      </a>
+      {state.isLoading && (
+        <div className={s.preview} role="status">
+          <Image
+            src={'/api/supabase/image/' + content.slug}
+            unoptimized
+            width={640}
+            height={400}
+            alt=""
+          />
+          <span>3Dモデルを読み込んでいます</span>
+          <Link href="/works">作品一覧に戻る</Link>
+        </div>
+      )}
       <World
         content={content}
         isLoading={state.isLoading}

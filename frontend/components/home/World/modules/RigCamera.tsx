@@ -384,6 +384,7 @@ const RigCamera = React.memo(
 
       /** カメラリグ格納グループのアニメーションを初期化 */
       const ctx = rigCameraAnimation({
+        invalidate,
         startPosition: animConfig.startPos,
         endPosition: animConfig.endPos,
         midPosition: animConfig.midPos,
