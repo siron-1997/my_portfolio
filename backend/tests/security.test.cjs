@@ -73,3 +73,35 @@ test("Origins stay explicit and slug is a single key under 2d or 3d", () => {
   assert(pattern.test("3d/rc_plane"));
   assert(!pattern.test("3d/nested/path"));
 });
+
+test("公開ホストのみを許可し転送元ヘッダーを信頼しない", async () => {
+  const guard = require("../dist/src/middlewares/trusted-host").default;
+  const { config: options } = middlewares(config()).find(m => m.name === "global::trusted-host");
+  const host = "cms.example.invalid";
+  for (const headers of [{}, {host:"other.example.invalid"}, {host,"x-forwarded-host":host}, {host,forwarded:"test"}, {host}]) {
+    const ctx = {request: {headers}};
+    await guard(options)(ctx,async () => {ctx.status = 204});
+    assert.equal(ctx.status,headers.host === host && Object.keys(headers).length === 1 ? 204 : 400);
+  }
+});
+test("管理画面のビルドエラー表示に必要なHTMLとCSSの処理", () => {
+  const plugin = require.resolve("html-webpack-plugin",{paths:[require.resolve("@strapi/strapi")]});
+  const PrettyError = require(require.resolve("pretty-error",{paths:[plugin]}));
+  assert.match(new PrettyError().render(new Error("portfolio fixture")),/portfolio fixture/);
+});
+
+test("デスクトップの例外はループバックと起動セッションに限定する", async () => {
+  const desktop = { PORTFOLIO_DESKTOP:"1", HOST:"127.0.0.1", PORT:"17836",
+    PUBLIC_URL:"http://127.0.0.1:17836", DESKTOP_SESSION:"s".repeat(64) };
+  assert.doesNotThrow(()=>admin(config(desktop)));
+  for (const bad of [{HOST:"0.0.0.0"}, {PUBLIC_URL:"http://example.invalid"}, {DESKTOP_SESSION:""}])
+    assert.throws(()=>admin(config({...desktop,...bad})));
+  const guard = require("../dist/src/middlewares/trusted-host").default;
+  const {config: options} = middlewares(config(desktop)).find(m=>m.name==="global::trusted-host");
+  for (const token of ["",desktop.DESKTOP_SESSION]) {
+    const ctx={request:{headers:{host:"127.0.0.1:17836","x-portfolio-session":token}}};
+    await guard(options)(ctx,async()=>{ctx.status=204});
+    assert.equal(ctx.status,token ? 204 : 400);
+    assert(!("x-portfolio-session" in ctx.request.headers));
+  }
+});

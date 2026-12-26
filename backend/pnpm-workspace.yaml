@@ -7,7 +7,19 @@ allowBuilds:
   sharp: false
   utf-8-validate: false
 overrides:
+  # Strapi 5 の対応範囲外。監査と管理画面の動作確認は docs/issue-follow-up.md を参照。
+  koa: 3.3.1
+  react-router-dom: 7.18.8
+  react-router: 7.18.8
   'axios@>=1 <1.22.0': ^1.22.0
   'postcss@>=8 <8.5.23': ^8.5.23
   'nanoid@>=3 <3.3.18': ^3.3.18
   'source-map-js@<1.2.2': ^1.2.2
+  'renderkid>css-select': 7.0.0
+  'koa-body@6': 8.0.1
+  '@modelcontextprotocol/node>@hono/node-server': 2.2.0
+  'glob@13': 15.0.15
+  'htmlparser2@6>domutils': 4.1.2
+  'koa-session>zod': 4.6.7
+patchedDependencies:
+  koa-session@7.0.2: patches/koa-session@7.0.2.patch

@@ -5,6 +5,7 @@ export default ({ env }) => {
   return {
     auth: {
       secret: env("ADMIN_JWT_SECRET"),
+      ...(env("PORTFOLIO_DESKTOP") === "1" && { cookie: { secure: false } }),
     },
     apiToken: {
       salt: env("API_TOKEN_SALT"),

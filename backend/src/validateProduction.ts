@@ -22,7 +22,14 @@ export function validateProduction(env: (name: string) => string | undefined) {
   ]) {
     if (!valid(env(name))) throw new Error("Missing or invalid " + name);
   }
-  for (const name of ["PUBLIC_URL", "SUPABASE_URL"]) {
+  const local = env("PORTFOLIO_DESKTOP") === "1";
+  if (local && (env("HOST") !== "127.0.0.1" ||
+      !/^[1-9][0-9]{3,4}$/.test(env("PORT") || "") ||
+      env("PUBLIC_URL") !== "http://127.0.0.1:" + env("PORT") ||
+      !valid(env("DESKTOP_SESSION")))) {
+    throw new Error("Invalid desktop binding");
+  }
+  for (const name of local ? ["SUPABASE_URL"] : ["PUBLIC_URL", "SUPABASE_URL"]) {
     const url = new URL(env(name) || "");
     if (url.protocol !== "https:" || url.username || url.password)
       throw new Error("Expected HTTPS for " + name);

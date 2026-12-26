@@ -9,12 +9,12 @@
 
 | パッケージ | バージョン | 用途 |
 |---|---|---|
-| `@strapi/strapi` | 5.13.0 | Strapi フレームワーク本体 |
-| `@strapi/plugin-users-permissions` | 5.13.0 | 認証・権限管理プラグイン |
-| `@strapi/plugin-cloud` | 5.13.0 | Strapi Cloud デプロイプラグイン |
-| `@strapi/provider-upload-aws-s3` | ^5.22.0 | S3 互換アップロードプロバイダー |
+| `@strapi/strapi` | 5.68.0 | Strapi フレームワーク本体 |
+| `@strapi/plugin-users-permissions` | 5.68.0 | 認証・権限管理プラグイン |
+| `@strapi/plugin-cloud` | 5.68.0 | Strapi Cloud デプロイプラグイン |
+| `@strapi/provider-upload-aws-s3` | ^5.68.0 | S3 互換アップロードプロバイダー |
 | `strapi-provider-upload-supabase` | ^1.0.0 | Supabase Storage アップロードプロバイダー |
-| `pg` | 8.8.0 | PostgreSQL ドライバー |
+| `pg` | ^8.23.1 | PostgreSQL ドライバー |
 | `typescript` | ^5 | 型システム |
 | **Node.js** | 22.14.0 | ランタイム |
 | **pnpm** | >=10.0.0 | パッケージマネージャー |
@@ -36,6 +36,10 @@ pnpm install
 ```bash
 cp .env.example .env
 ```
+
+新規構築では各鍵を別々に `openssl rand -base64 32` で生成し、APP_KEYS は異なる2本以上をカンマで区切ります。稼働済みの暗号鍵は保持してください。SUPABASE_KEY はサーバー専用です。運用時はホスティング先でシークレットとして管理し、管理画面向けの環境変数や Git に含めません。
+
+本番リバースプロキシで Host を PUBLIC_URL のホストに固定し、Forwarded と X-Forwarded-Host を除去してください。TLS 検証は必須です。旧DBの移行と権限の点検は [検証記録](../docs/issue-follow-up.md) を参照してください。
 
 ### 3. 開発サーバー起動
 

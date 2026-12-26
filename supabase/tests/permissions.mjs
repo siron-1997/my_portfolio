@@ -17,7 +17,7 @@ create table works (id serial primary key, key text, title text, description tex
   created_at timestamp,updated_at timestamp,published_at timestamp,introduction_title text,
   introduction_description text, controls_title text,controls_description text);
 create table categories(id serial primary key,key text,name text,published_at timestamp);
-create table files(id serial primary key,url text,alternative_text text,formats jsonb);
+create table files(id serial primary key,url text,alternative_text varchar(255),formats jsonb);
 create table files_related_mph(related_id int, related_type text,field text,file_id int);
 create table works_category_lnk(work_id int,category_id int);
 create table works_control_items_lnk(work_id int,control_item_id int);
@@ -34,6 +34,17 @@ for(const f of ['20250727_create_work_categories_view','20260326_fix_work_detail
  await db.exec(sql('migrations/'+f+'.sql'));
 const snapshot=()=>db.query("select relname,relrowsecurity,reloptions,array(select a::text from unnest(relacl) a order by 1) as acl from pg_class where relnamespace='public'::regnamespace and relkind in ('r','v','S') order by relname");
 const before=(await snapshot()).rows;
+const upgrade=sql('maintenance/strapi-file-text.sql');
+await db.exec("insert into files(alternative_text) values ('画像説明')");
+await assert.rejects(db.exec('alter table files alter column alternative_text type text'),e=>e.code==='0A000');
+await db.exec('create view dependent as select * from v_works');
+await assert.rejects(db.exec(upgrade), e=>e.code==='2BP01');
+await db.exec('rollback; drop view dependent');
+await db.exec(upgrade);
+await db.exec(upgrade);
+assert.equal(await scalar("select pg_typeof(alternative_text)::text from files"),'text');
+assert.equal(await scalar("select alternative_text from files"),'画像説明');
+assert.deepEqual((await snapshot()).rows,before);
 await db.exec('create table unrelated(id int)');
 await assert.rejects(db.exec(apply), /Unexpected objects/);
 await db.exec('rollback; drop table unrelated');
