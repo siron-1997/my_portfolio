@@ -69,6 +69,10 @@ const Navigations = React.memo(
                 disabled={disabled}
                 index={i}
                 sx={{
+                  // Keep the number clear of the wingtip even in a narrow viewport.
+                  marginTop: child.name.endsWith('_NavigationLight')
+                    ? '10px'
+                    : 0,
                   fontSize: width >= BREAK_POINTS.XS ? 15 : 13,
                   borderWidth: 2,
                   borderStyle: 'solid',

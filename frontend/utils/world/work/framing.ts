@@ -74,6 +74,16 @@ export function modelCorners(objects: Object3D[]) {
   return points;
 }
 
+// Keep a constant field of view along the short edge, across portrait and landscape.
+export function frameFov(width: number, height: number) {
+  const aspect = width > 0 && height > 0 ? width / height : 1;
+  const half = (26.9915 * Math.PI) / 360;
+  return Math.min(
+    65,
+    (360 / Math.PI) * Math.atan(Math.tan(half) / Math.min(1, aspect)),
+  );
+}
+
 export function orientation({ rotation: r }: CameraParams) {
   return new Quaternion().setFromEuler(new Euler(r.x, r.y, r.z));
 }

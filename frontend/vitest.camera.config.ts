@@ -8,6 +8,7 @@ export default defineConfig({
       'tests/contactDelivery.test.ts',
       'tests/performance.test.ts',
       'tests/camera.test.ts',
+      'tests/flightLights.test.ts',
       'tests/model.test.ts',
       'tests/river.test.ts',
       'tests/terrain.test.ts',

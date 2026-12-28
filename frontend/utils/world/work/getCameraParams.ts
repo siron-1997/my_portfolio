@@ -1,65 +1,62 @@
-import { PerspectiveCamera } from 'three';
+import { Euler, PerspectiveCamera, Quaternion, Vector3 } from 'three';
 
-import {
-  DEFAULT_SECTION_CAMERA_PARAMS,
-  WORK_WORLD_SECTION_CAMERA_BREAKPOINTS,
-  WORK_WORLD_SECTION_MAP,
-} from '@/constants/workThreeD';
 import type { WorkControl } from '@/types/api';
 import type {
   ControlCameraConfig,
   GenerateControlsResult,
   ModelChildren,
-  WorkWorldSectionKey,
   WorkWorldSectionsCameraParams,
 } from '@/types/world';
 
-function cameras(objects: ModelChildren, width: number) {
-  const bp = WORK_WORLD_SECTION_CAMERA_BREAKPOINTS.find(
-    (b) => width >= b.min && width < b.max,
-  );
-  return objects.filter(
-    (o): o is PerspectiveCamera =>
-      o instanceof PerspectiveCamera && !!bp && bp.prefix.test(o.name),
-  );
+// A camera is an orientation reference only. The HTML frame supplies the position.
+function pose(cam: PerspectiveCamera) {
+  return {
+    position: new Vector3(),
+    rotation: new Euler().setFromQuaternion(
+      cam.getWorldQuaternion(new Quaternion()),
+    ),
+  };
+}
+
+export function controlCameras(objects: ModelChildren): ControlCameraConfig[] {
+  const controls = new Map<number, ControlCameraConfig>();
+  for (const cam of objects) {
+    if (!(cam instanceof PerspectiveCamera)) continue;
+    const match = /^Cam_Controls_(\d+)_(.+)$/.exec(cam.name);
+    if (!match) continue;
+    const index = Number(match[1]);
+    if (controls.has(index)) throw Error('Duplicate Controls camera index');
+    controls.set(index, { name: match[2], ...pose(cam) });
+  }
+  return [...controls.entries()].sort(([a], [b]) => a - b).map(([, c]) => c);
 }
 
 export function getSectionsCameraParams(
   objects: ModelChildren,
-  width: number,
+  controls = controlCameras(objects),
 ): WorkWorldSectionsCameraParams {
-  const params = structuredClone(DEFAULT_SECTION_CAMERA_PARAMS);
-  for (const cam of cameras(objects, width)) {
-    const [, , , section, index] = cam.name.split('_');
-    const key = WORK_WORLD_SECTION_MAP[section as WorkWorldSectionKey];
-    if (key && index === '0')
-      params[key] = {
-        position: cam.position.clone(),
-        rotation: cam.rotation.clone(),
-      };
+  function find(name: string) {
+    const cam = objects.find((o) => o.name === name);
+    if (!(cam instanceof PerspectiveCamera))
+      throw Error('Missing camera ' + name);
+    return pose(cam);
   }
-  return params;
+  const introduction = find('Cam_Introduction');
+  return {
+    portal: find('Cam_Portal'),
+    introduction,
+    controls: controls[0] ?? introduction,
+  };
 }
 
 export function generateControlsCameraConfigs(
   objects: ModelChildren,
-  width: number,
   items: WorkControl[],
 ): GenerateControlsResult {
-  const configs: ControlCameraConfig[] = [];
-  for (const cam of cameras(objects, width)) {
-    const match = cam.name.match(/_Sec3_(\d+)_(.+)$/);
-    if (match)
-      configs[Number(match[1])] = {
-        name: match[2],
-        position: cam.position.clone(),
-        rotation: cam.rotation.clone(),
-      };
-  }
-  const sorted = configs.filter(Boolean);
+  const configs = controlCameras(objects);
   return {
-    configs: sorted,
-    sortedControls: sorted.flatMap(
+    configs,
+    sortedControls: configs.flatMap(
       (c) => items.find((i) => i.animation_name === c.name) ?? [],
     ),
   };

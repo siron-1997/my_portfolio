@@ -1,5 +1,4 @@
 import { WORK_WORLD_ENV_COLORS } from '@/constants/colors';
-import { BREAK_POINTS } from '@/constants/common';
 import {
   type CameraParams,
   type DebugAmbientLightParams,
@@ -11,54 +10,6 @@ import {
 /** ============================================
  *  セクション / カメラ
  * ============================================ */
-
-/**
- * Work World のセクション名と対応するカメラパラメータキーのマッピング。
- *
- * @see /utils/world/work/getCameraParams.ts
- */
-export const WORK_WORLD_SECTION_MAP = {
-  Sec1: 'portal',
-  Sec2: 'introduction',
-  Sec3: 'controls',
-} as const;
-
-/** セクションカメラのブレークポイント設定 */
-export const WORK_WORLD_SECTION_CAMERA_BREAKPOINTS = [
-  {
-    min: -Infinity,
-    max: BREAK_POINTS.XS,
-    prefix: /^Cam_BP_XS_Sec[123]_\d+(_.+)?$/,
-  },
-  {
-    min: BREAK_POINTS.XS,
-    max: BREAK_POINTS.SM,
-    prefix: /^Cam_BP_SM_Sec[123]_\d+(_.+)?$/,
-  },
-  {
-    min: BREAK_POINTS.SM,
-    max: BREAK_POINTS.LG,
-    prefix: /^Cam_BP_LG_Sec[123]_\d+(_.+)?$/,
-  },
-  {
-    min: BREAK_POINTS.LG,
-    max: BREAK_POINTS.XL,
-    prefix: /^Cam_BP_XL_Sec[123]_\d+(_.+)?$/,
-  },
-  {
-    min: BREAK_POINTS.XL,
-    max: BREAK_POINTS['2XL'],
-    prefix: /^Cam_BP_2XL_Sec[123]_\d+(_.+)?$/,
-  },
-  {
-    min: BREAK_POINTS['2XL'],
-    max: Infinity,
-    prefix: /^Cam_BP_3XL_Sec[123]_\d+(_.+)?$/,
-  },
-] as const;
-
-/** カメラ名からブレークポイント名を抽出する正規表現 */
-export const BP_REGEX = /^Cam_BP_(3XL|2XL|XL|LG|SM|XS)_(?:Offset_)?(.+)_Sec3$/;
 
 /** ============================================
  *  デバッグ用パラメータ（Leva）

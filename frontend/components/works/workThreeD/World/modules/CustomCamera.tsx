@@ -6,7 +6,7 @@ import { PerspectiveCamera as CustomPerspectiveCamera } from '@react-three/drei'
 import { useThree } from '@react-three/fiber';
 import type { Dispatch, JSX, RefObject, SetStateAction } from 'react';
 import type { PerspectiveCamera } from 'three';
-import { Box3, Sphere, Spherical, Vector3 } from 'three';
+import { Box3, Sphere, Spherical, type Vector3 } from 'three';
 
 import {
   animateCamera,
@@ -14,10 +14,9 @@ import {
   startOrbit,
 } from '@/animations/workWorld';
 import type { WorldProps } from '@/components/works/workThreeD/World';
-import { BREAK_POINTS } from '@/constants/common';
 import {
+  DEFAULT_SECTION_CAMERA_PARAMS,
   VIEWER_TOGGLE_END_DURATION,
-  WORK_WORLD_FLOOR_PLANE_REGEX,
   WORK_WORLD_ORBIT_CONTROLS,
 } from '@/constants/workThreeD';
 import { useCameraFrames } from '@/hooks/useCameraFrames';
@@ -25,6 +24,7 @@ import type { WorkControl } from '@/types/api';
 import { type ModelChildren } from '@/types/world';
 import {
   fitPosition,
+  frameFov,
   framePose,
   modelCorners,
   orientation,
@@ -73,18 +73,18 @@ const CustomCamera = React.memo(
     const invalidate = useThree((state) => state.invalidate);
     const gl = useThree((state) => state.gl);
     const controls = useThree((state) => state.controls);
-    const fov =
-      width < BREAK_POINTS.XS ? 50 : width < BREAK_POINTS.SM ? 45 : 26.9915;
+    const fov = frameFov(width, height);
     const layout = useCameraFrames(gl.domElement, width, height);
     const points = useMemo(() => modelCorners(modelChildren), [modelChildren]);
     const { section, configs, sortedControls } = useMemo(() => {
-      const section = getSectionsCameraParams(modelChildren, width);
       const { configs, sortedControls } = generateControlsCameraConfigs(
         modelChildren,
-        width,
         content.controls ?? [],
       );
-      if (!layout || !points.length)
+      const section = modelChildren.length
+        ? getSectionsCameraParams(modelChildren, configs)
+        : DEFAULT_SECTION_CAMERA_PARAMS;
+      if (!layout || !points.length || !modelChildren.length)
         return { section, configs, sortedControls };
       const { frames, debug } = layout;
       const frame = (rect: Rect) => ({
@@ -104,21 +104,8 @@ const CustomCamera = React.memo(
       };
     }, [layout, points, modelChildren, width, height, fov, content.controls]);
     const { center, radius } = useMemo(() => {
-      const bounds = new Box3();
-      for (const child of modelChildren)
-        if (!WORK_WORLD_FLOOR_PLANE_REGEX.test(child.name))
-          bounds.expandByObject(child);
-      const marker = modelChildren.find((c) => c.name === 'Cam_Target_Sec2_0');
-      const sphere = bounds.getBoundingSphere(new Sphere());
-      const center = marker?.getWorldPosition(new Vector3()) ?? sphere.center;
-      return {
-        center,
-        radius:
-          sphere.radius > 0
-            ? sphere.radius + center.distanceTo(sphere.center)
-            : 1,
-      };
-    }, [modelChildren]);
+      return new Box3().setFromPoints(points).getBoundingSphere(new Sphere());
+    }, [points]);
     const ready = !!layout && points.length > 0 && width > 0 && height > 0;
     const paths = useMemo(
       () => ({

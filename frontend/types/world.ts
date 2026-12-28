@@ -6,7 +6,6 @@ import {
   type PointLight,
 } from 'three';
 
-import { type WORK_WORLD_SECTION_MAP } from '@/constants/workThreeD';
 import type { WorkControl } from '@/types/api';
 import type { CameraFrame } from '@/utils/world/work/framing';
 
@@ -60,15 +59,6 @@ export type CameraParams = {
 };
 
 /** Work World Specific Types */
-/**
- * Work World のセクション名とカメラパラメータキーのマッピング型。
- *
- * @see /utils/world/work/getCameraParams.ts
- */
-export type WorkWorldSectionMap = typeof WORK_WORLD_SECTION_MAP;
-
-/** `WorkWorldSectionMap` のキー型。セクション名として使用する。 */
-export type WorkWorldSectionKey = keyof WorkWorldSectionMap;
 
 /**
  * Work World のセクションごとのカメラパラメータ。

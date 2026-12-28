@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import {
+  Box3,
   BoxGeometry,
   Euler,
   Mesh,
@@ -17,6 +18,7 @@ import {
   startOrbit,
 } from '@/animations/workWorld';
 import {
+  frameFov,
   framePose,
   modelCorners,
   orientation,
@@ -60,22 +62,57 @@ const objects: Object3D[] = nodes.map(
     return o;
   },
 );
-const target = objects.find((o) => o.name === 'Cam_Target_Sec2_0')!.position;
+const points = modelCorners(objects);
+const target = new Box3().setFromPoints(points).getCenter(new Vector3());
 const radius = 1.05;
 
-test('resize does not mutate camera or offset nodes', () => {
-  const before = objects.map((o) => o.position.clone());
-  const first = getSectionsCameraParams(objects, 400);
-  getSectionsCameraParams(objects, 768);
-  expect(getSectionsCameraParams(objects, 400)).toEqual(first);
-  expect(objects.map((o) => o.position)).toEqual(before);
+test('one authored angle per stop, independent of camera position and viewport', () => {
+  const cameras = objects.filter((o) => o instanceof PerspectiveCamera);
+  expect(cameras.map((o) => o.name).sort()).toEqual([
+    'Cam_Controls_0_NavigationLight',
+    'Cam_Controls_1_Aileron',
+    'Cam_Controls_2_LandingGear',
+    'Cam_Controls_3_HorizontalStabilizer',
+    'Cam_Controls_4_VerticalStabilizer',
+    'Cam_Introduction',
+    'Cam_Portal',
+  ]);
+  const moved = cameras.map((cam) => {
+    const other = cam.clone();
+    other.position.set(99, 99, 99);
+    return other;
+  });
+  expect(getSectionsCameraParams(moved)).toEqual(
+    getSectionsCameraParams(objects),
+  );
+  expect(generateControlsCameraConfigs(moved, [])).toEqual(
+    generateControlsCameraConfigs(objects, []),
+  );
+  expect(
+    objects.some(
+      (o) => o.name.startsWith('Cam_') && !(o instanceof PerspectiveCamera),
+    ),
+  ).toBe(false);
 });
+
+function fullFrame(width: number, height: number) {
+  return {
+    width,
+    height,
+    points,
+    fov: frameFov(width, height),
+    rect: { left: 0, top: 0, width, height },
+  };
+}
 
 test.each([400, 768, 1024, 1440, 1600, 1920])('camera paths at %i px', (w) => {
   const h = w < 1024 ? 858 : 900;
-  const fov = w < 768 ? 50 : w < 1024 ? 45 : 26.9915;
+  const fov = frameFov(w, h);
   const camera = new PerspectiveCamera(fov, w / h, 0.1, 200);
-  const intro = getSectionsCameraParams(objects, w).introduction;
+  const intro = framePose(
+    getSectionsCameraParams(objects).introduction,
+    fullFrame(w, h),
+  );
   camera.position.copy(intro.position);
   camera.rotation.set(intro.rotation.x, intro.rotation.y, intro.rotation.z);
   const direction = camera.getWorldDirection(target.clone());
@@ -87,7 +124,9 @@ test.each([400, 768, 1024, 1440, 1600, 1920])('camera paths at %i px', (w) => {
   ).toBeLessThan(1e-5);
   expect(camera.position.equals(beforeStart)).toBe(true);
   expect(camera.projectionMatrix.equals(projection)).toBe(true);
-  const { configs } = generateControlsCameraConfigs(objects, w, []);
+  const configs = generateControlsCameraConfigs(objects, []).configs.map((c) =>
+    framePose(c, fullFrame(w, h)),
+  );
   expect(configs).toHaveLength(5);
   for (const a of configs)
     for (const b of [...configs, intro]) {
@@ -126,12 +165,17 @@ test.each([390, 1280])(
   (width) => {
     const height = width < 768 ? 844 : 720;
     const camera = new PerspectiveCamera(
-      width < 768 ? 50 : 26.9915,
+      frameFov(width, height),
       width / height,
       0.1,
       200,
     );
-    const { introduction, controls } = getSectionsCameraParams(objects, width);
+    const sections = getSectionsCameraParams(objects);
+    const introduction = framePose(
+        sections.introduction,
+        fullFrame(width, height),
+      ),
+      controls = framePose(sections.controls, fullFrame(width, height));
     camera.position.copy(introduction.position).lerp(controls.position, 0.65);
     camera.lookAt(target);
     const position = camera.position.clone();
@@ -142,7 +186,6 @@ test.each([390, 1280])(
   },
 );
 
-const points = modelCorners(objects);
 test.each([
   [320, 568],
   [568, 320],
@@ -156,10 +199,10 @@ test.each([
 ])('framing at %i x %i', (width, height) => {
   expect(points.length).toBeGreaterThan(0);
   expect(points.every((p) => p.length() < 3)).toBe(true);
-  const fov = width < 768 ? 50 : width < 1024 ? 45 : 26.9915;
+  const fov = frameFov(width, height);
   const camera = new PerspectiveCamera(fov, width / height, 0.1, 200);
-  const sections = getSectionsCameraParams(objects, width);
-  const { configs } = generateControlsCameraConfigs(objects, width, []);
+  const sections = getSectionsCameraParams(objects);
+  const { configs } = generateControlsCameraConfigs(objects, []);
   const frame = {
     width,
     height,

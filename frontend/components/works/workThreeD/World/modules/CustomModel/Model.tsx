@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 
 import { useGLTF } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
@@ -20,6 +20,8 @@ import {
 } from '@/constants/workThreeD';
 import { type WorkDetail } from '@/types/api';
 import { type ModelChildren } from '@/types/world';
+import { bindFlightLights } from '@/utils/world/work/flightLights';
+import { controlCameras } from '@/utils/world/work/getCameraParams';
 
 type Props = {
   /** 表示する作品の詳細データ */
@@ -99,25 +101,35 @@ const Model = React.memo(
       }
     });
 
-    /**
-     * GLB シーン内 Cam_BP_*_Sec3_<n>_<name> カメラ名を走査して
-     * 数値インデックス <n> 順にソートしたアニメーション名リストを生成する。
-     * このリストが currentIndex の正規順序になる。
-     */
-    const sortedAnimationNames = useMemo((): string[] => {
-      const regex = /^Cam_BP_[^_]+_Sec3_(\d+)_(.+)$/;
-      const found: { n: number; name: string }[] = [];
-      gltf.scene.traverse((child: Object3D) => {
-        const match = child.name.match(regex);
-        if (match) {
-          const n = parseInt(match[1], 10);
-          if (!found.some((f) => f.n === n)) {
-            found.push({ n, name: match[2] });
-          }
-        }
-      });
-      return found.sort((a, b) => a.n - b.n).map((f) => f.name);
-    }, [gltf]);
+    const sortedAnimationNames = useMemo(
+      () => controlCameras(gltf.scene.children).map((cam) => cam.name),
+      [gltf],
+    );
+
+    const lights = useRef<ReturnType<typeof bindFlightLights>>(undefined);
+    const reduced = useRef<MediaQueryList | null>(null);
+    useLayoutEffect(() => {
+      lights.current = bindFlightLights(gltf.scene);
+      reduced.current = window.matchMedia('(prefers-reduced-motion: reduce)');
+      invalidate();
+      return () => {
+        lights.current?.dispose();
+        lights.current = undefined;
+      };
+    }, [gltf.scene, invalidate]);
+    useFrame(({ camera, clock, size }) => {
+      const selected =
+        isStartControls && isCameraReady && !camera.userData.isLocked
+          ? sortedAnimationNames[currentIndex]
+          : undefined;
+      lights.current?.update(
+        camera,
+        clock.elapsedTime,
+        selected,
+        !!reduced.current?.matches,
+        size.height,
+      );
+    });
 
     /** 裏面を非表示 */
     useEffect(() => {
