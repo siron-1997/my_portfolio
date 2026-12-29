@@ -37,20 +37,17 @@ main:has(> .message) {
 }
 
 .digits {
-  /* 代替フォントの字幅が広くてもリンクの領域を確保する。 */
   display: grid;
   grid-template-columns: 0.555em max-content 0.555em;
   place-items: center;
   gap: 0.035em;
   font-size: var(--size);
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 0.74;
 }
 
-.digits > span {
-  font-synthesis: none;
-  text-box: trim-both cap alphabetic;
+.four {
+  width: 0.52em;
+  height: auto;
+  color: white;
 }
 
 .ring {

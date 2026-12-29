@@ -4,13 +4,26 @@ import s from '@/styles/notFound.module.css';
 
 export const metadata = { title: 'ページが見つかりません' };
 
+/** 書体の読み込みに左右されず同じ太さで見せるため、「4」も図形で描く。 */
+function Four() {
+  return (
+    <svg className={s.four} viewBox="0 0 1064 1456" aria-hidden="true">
+      <path
+        d="M899 912h165v226H899v318H611v-318H16L0 964 608 0h291Zm-612 0h324V380Z"
+        fill="currentColor"
+        fillRule="evenodd"
+      />
+    </svg>
+  );
+}
+
 /** 数字とリングは装飾にし、読み上げでは「404」を一度だけ伝える。 */
 function ErrorCode() {
   return (
     <p>
       <span className={s.sr_only}>404</span>
       <span className={s.digits} aria-hidden="true">
-        <span>4</span>
+        <Four />
         <svg
           className={s.ring}
           viewBox="0 0 100 100"
@@ -35,7 +48,7 @@ function ErrorCode() {
             strokeWidth="2"
           />
         </svg>
-        <span>4</span>
+        <Four />
       </span>
     </p>
   );
