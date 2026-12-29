@@ -10,6 +10,12 @@ import {
   contactSchema,
 } from '@/constants/contact';
 import { prepareInquiry, sendInquiry } from '@/services/contact';
+import {
+  acceptInquiry,
+  clearContactLimit,
+  CONTACT_LIMIT,
+  CONTACT_WINDOW_MS,
+} from '@/services/contactLimit';
 
 const send = vi.hoisted(() => vi.fn());
 vi.mock('resend', () => ({
@@ -29,17 +35,21 @@ const visitor = {
 const ok = { error: null };
 const rejected = { error: { message: 'sample-provider-error' } };
 
-function request(key: string | null = id, data = visitor) {
+function request(key: string | null = id, data: object = visitor, ip?: string) {
   return POST(
     new NextRequest('http://localhost/api/contact', {
       method: 'POST',
-      headers: key === null ? {} : { 'Idempotency-Key': key },
+      headers: {
+        ...(key !== null && { 'Idempotency-Key': key }),
+        ...(ip && { 'x-forwarded-for': ip }),
+      },
       body: JSON.stringify(data),
     }),
   );
 }
 
 beforeEach(() => {
+  clearContactLimit();
   vi.stubEnv('RESEND_API_KEY', 'test-only');
   vi.stubEnv('MY_NAME', 'Portfolio owner');
   vi.stubEnv('MY_EMAIL', owner);
@@ -165,17 +175,59 @@ test('許可しない項目やメールアドレスなしのリクエストを�
   expect(send).not.toHaveBeenCalled();
 });
 
+test.each([
+  ['空白だけの名前', { ...visitor, name: ' 　' }],
+  ['空白だけの本文', { ...visitor, message: '\n ' }],
+  ['形式が違うメール', { ...visitor, email: 'not-an-email' }],
+  ['長すぎる名前', { ...visitor, name: 'a'.repeat(101) }],
+  ['長すぎる本文', { ...visitor, message: 'a'.repeat(5001) }],
+  ['名前なし', { email: visitor.email, message: visitor.message }],
+  ['配列', []],
+])('画面を通さない送信も検証し、%sは送信しない', async (_, data) => {
+  expect((await request(id, data)).status).toBe(400);
+  expect(send).not.toHaveBeenCalled();
+});
+
+test('前後の空白を除いて送信する', async () => {
+  send.mockResolvedValue(ok);
+  await request(id, { ...visitor, email: ' ' + visitor.email + ' ' });
+  expect(send.mock.calls[1][0].to).toBe(visitor.email);
+});
+
+test('同じ返信先への連続送信を429で止め、受付済みの再送は通す', async () => {
+  send.mockResolvedValue(ok);
+  const ids = Array.from({ length: CONTACT_LIMIT.email }, () =>
+    crypto.randomUUID(),
+  );
+  for (const [i, key] of ids.entries())
+    expect((await request(key, visitor, '192.0.2.' + i)).status).toBe(200);
+  send.mockClear();
+  const blocked = await request(crypto.randomUUID(), visitor, '192.0.2.9');
+  expect(blocked.status).toBe(429);
+  expect(blocked.headers.get('Retry-After')).toBe('3600');
+  expect(send).not.toHaveBeenCalled();
+  expect((await request(ids[0], visitor, '192.0.2.0')).status).toBe(200);
+});
+
+test('同じ接続元は返信先を変えても制限し、1時間後に解除する', () => {
+  const accept = (n: number, now: number, ip = '192.0.2.1') =>
+    acceptInquiry('id-' + n, ip, n + '@example.invalid', now);
+  for (let n = 0; n < CONTACT_LIMIT.ip; n++) expect(accept(n, 0)).toBe(true);
+  expect(accept(10, 1)).toBe(false);
+  expect(accept(11, 1, '192.0.2.2')).toBe(true);
+  expect(accept(12, CONTACT_WINDOW_MS)).toBe(true);
+});
+
 test('通知と自動返信のHTMLで名前・アドレス・本文をエスケープする', async () => {
   send.mockResolvedValue(ok);
   await request(id, {
-    name: '<A>',
-    email: 'a&b@example.invalid',
+    name: '<A&B>',
+    email: 'visitor@example.invalid',
     message: '<a href="x">test</a>',
   });
   expect(send).toHaveBeenCalledTimes(2);
   for (const [mail] of send.mock.calls) {
-    expect(mail.html).toContain('&lt;A&gt;');
-    expect(mail.html).toContain('a&amp;b@example.invalid');
+    expect(mail.html).toContain('&lt;A&amp;B&gt;');
     expect(mail.html).toContain('&lt;a href=&quot;x&quot;&gt;test&lt;/a&gt;');
   }
 });

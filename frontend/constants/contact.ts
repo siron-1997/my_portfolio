@@ -71,19 +71,41 @@ export const CONTACT_PURPOSE = {
   accepted: '個人情報の取り扱いに同意済み',
 } as const;
 
-/** お問い合わせとして送信する3項目。 */
+/** 入力できる文字数の上限。 */
+export const CONTACT_MAX = { name: 100, email: 254, message: 5000 } as const;
+
+/** お問い合わせとして送信する3項目。前後の空白は除き、画面とAPIの両方で検証する。 */
 export const contactSchema = z.object({
   /** 氏名（必須） */
-  name: z.string().min(1, '名前を入力してください。'),
+  name: z
+    .string()
+    .trim()
+    .min(1, '名前を入力してください。')
+    .max(
+      CONTACT_MAX.name,
+      `名前は${CONTACT_MAX.name}文字以内で入力してください。`,
+    ),
 
   /** メールアドレス（必須・フォーマット検証） */
   email: z
     .string()
+    .trim()
     .min(1, 'メールアドレスを入力してください。')
+    .max(
+      CONTACT_MAX.email,
+      `メールアドレスは${CONTACT_MAX.email}文字以内で入力してください。`,
+    )
     .pipe(z.email('メールアドレスの形式が正しくありません。')),
 
   /** お問い合わせ本文（必須） */
-  message: z.string().min(1, 'メッセージを入力してください。'),
+  message: z
+    .string()
+    .trim()
+    .min(1, 'メッセージを入力してください。')
+    .max(
+      CONTACT_MAX.message,
+      `メッセージは${CONTACT_MAX.message}文字以内で入力してください。`,
+    ),
 });
 
 /** 同意は入力内容の確認に進むための条件とし、送信項目には含めない。 */

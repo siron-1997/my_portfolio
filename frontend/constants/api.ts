@@ -4,7 +4,6 @@
  */
 export const API_ALLOWED_KEYS = {
   CURRENT_WEATHER: ['latitude', 'longitude'],
-  RESEND: ['name', 'email', 'message'],
   FORECAST: ['latitude', 'longitude', 'days'],
 };
 

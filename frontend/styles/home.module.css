@@ -336,6 +336,48 @@ body:has(.intro) > header button {
     margin: 0;
   }
 }
+/* 3Dの代わりに静止画を見せるときは、扉を通る分の余白を残さない。 */
+.world_container[data-scene-failed] ~ .works.works {
+  margin-top: 0;
+}
+.notice {
+  position: absolute;
+  inset: auto 20px max(12vh, 88px);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px 20px;
+  font-size: 14px;
+}
+.notice p {
+  text-wrap: balance;
+  opacity: 1;
+}
+.notice button {
+  pointer-events: auto;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 1px solid #ffffff80;
+  border-radius: 4px;
+  background: #05070bcc;
+  color: white;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.notice button:hover {
+  border-color: white;
+}
+.notice button:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 3px;
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .notice {
+    bottom: 48px;
+  }
+}
 .skip {
   position: fixed;
   top: 80px;

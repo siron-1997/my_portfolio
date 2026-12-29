@@ -7,6 +7,8 @@ type Props = React.PropsWithChildren<{
   ready: boolean;
   title: string;
   description?: string;
+  /** 失敗時の表示を差し替える場合に指定する。 */
+  fallback?: React.ReactNode;
 }>;
 
 // Canvas の初期化に失敗して例外が伝わらない場合も待ち続けない。
@@ -37,6 +39,7 @@ export default class SceneBoundary extends React.Component<Props> {
 
   render() {
     if (!this.state.failed) return this.props.children;
+    if (this.props.fallback) return this.props.fallback;
     return (
       <section
         style={{
