@@ -2,9 +2,10 @@ import { type NextRequest, NextResponse } from 'next/server';
 
 import { Resend } from 'resend';
 
-import { API_ALLOWED_KEYS, LOG_MESSAGES } from '@/constants/api';
+import { LOG_MESSAGES } from '@/constants/api';
 import { IS_DEV } from '@/constants/common';
-import { type InquiryPayload } from '@/types/api';
+import { contactSchema } from '@/constants/contact';
+import { acceptInquiry, CONTACT_WINDOW_MS } from '@/services/contactLimit';
 
 /**
  * ユーザー入力値をメール HTML 本文に埋め込む前にエスケープする処理
@@ -26,27 +27,16 @@ const inquiryId =
 
 export async function POST(request: NextRequest) {
   const id = request.headers.get('Idempotency-Key');
-  const data: InquiryPayload | null = await request.json().catch(() => null);
-  if (
-    !id ||
-    !inquiryId.test(id) ||
-    !data ||
-    typeof data !== 'object' ||
-    Object.keys(data).some((key) => !API_ALLOWED_KEYS.RESEND.includes(key)) ||
-    (data.name !== undefined && typeof data.name !== 'string') ||
-    (data.message !== undefined && typeof data.message !== 'string')
-  ) {
+  const body: unknown = await request.json().catch(() => null);
+  /** 画面を通さない送信も、画面と同じ条件で検証する。 */
+  const parsed = contactSchema.strict().safeParse(body);
+  if (!id || !inquiryId.test(id) || !parsed.success) {
     return NextResponse.json(
       { error: 'Invalid request data' },
       { status: 400 },
     );
   }
-  if (!data.email || typeof data.email !== 'string') {
-    return NextResponse.json(
-      { error: 'Email address is required' },
-      { status: 400 },
-    );
-  }
+  const data = parsed.data;
 
   // 開発時は外部に送信しない。
   if (IS_DEV) return NextResponse.json({ autoReplySent: true });
@@ -61,6 +51,21 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       { error: 'Server configuration error' },
       { status: 500 },
+    );
+  }
+
+  const ip =
+    request.headers.get('x-real-ip') ??
+    request.headers.get('x-forwarded-for')?.split(',')[0].trim() ??
+    null;
+  if (!acceptInquiry(id, ip, data.email)) {
+    console.error('contact.rate_limited');
+    return NextResponse.json(
+      { error: 'Too many requests' },
+      {
+        status: 429,
+        headers: { 'Retry-After': String(CONTACT_WINDOW_MS / 1000) },
+      },
     );
   }
 
@@ -79,12 +84,12 @@ export async function POST(request: NextRequest) {
         replyTo: data.email,
         subject: 'Portfolio からのお問合せ',
         html: `
-        <p>${escapeHtml(data.name || '匿名')} さんから以下の内容を受信しました。</p>
+        <p>${escapeHtml(data.name)} さんから以下の内容を受信しました。</p>
         <p>=======================================================================================</p>
         <p>
-          ${data.name ? `お名前： ${escapeHtml(data.name)}<br/>` : ''}
+          お名前： ${escapeHtml(data.name)}<br/>
           メール： ${escapeHtml(data.email)}<br/>
-          ${data.message ? `メッセージ： ${escapeHtml(data.message)}<br/>` : ''}
+          メッセージ： ${escapeHtml(data.message)}<br/>
         </p>
         <p>=======================================================================================</p>
       `,
@@ -102,13 +107,13 @@ export async function POST(request: NextRequest) {
           from: `${myName} <${fromEmail}>`,
           subject: 'Junpei Oue へのお問い合わせメール',
           html: `
-        <p>${escapeHtml(data.name || 'お客様')} 様</p>
+        <p>${escapeHtml(data.name)} 様</p>
         <p>お問い合せいただき、ありがとうございます。</p>
         <p>以下の内容を受け付けました。</p>
         <p>
-          ${data.name ? `お名前： ${escapeHtml(data.name)}<br/>` : ''}
+          お名前： ${escapeHtml(data.name)}<br/>
           メール： ${escapeHtml(data.email)}<br/>
-          ${data.message ? `メッセージ： ${escapeHtml(data.message)}<br/>` : ''}
+          メッセージ： ${escapeHtml(data.message)}<br/>
         </p>
         <p>サーバートラブルなどにより、メールが正常に送付されないことがあります。</p>
         <p>その際には ${escapeHtml(myEmail)} にお問い合わせください。</p>

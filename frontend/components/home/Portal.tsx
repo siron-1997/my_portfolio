@@ -10,9 +10,12 @@ import s from '@/styles/home.module.css';
 type Props = {
   /** Canvas の準備状態フラグ */
   isCanvasReady: boolean;
+
+  /** 3Dを表示できず、静止画に切り替えたとき true */
+  failed?: boolean;
 };
 
-const Portal = React.memo(({ isCanvasReady }: Props): JSX.Element => {
+const Portal = React.memo(({ isCanvasReady, failed }: Props): JSX.Element => {
   const portalRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -63,10 +66,21 @@ const Portal = React.memo(({ isCanvasReady }: Props): JSX.Element => {
           <Link href="/works/symphony">この空と天気の関係を読む ↗</Link>
         </nav>
       </section>
-      <div className={s.hint} aria-hidden="true">
-        スクロールして扉へ
-        <span />
-      </div>
+      {failed ? (
+        <div className={s.notice}>
+          <p role="alert">
+            3Dを表示できないため、静止画でご覧いただいています。
+          </p>
+          <button type="button" onClick={() => window.location.reload()}>
+            再読み込み
+          </button>
+        </div>
+      ) : (
+        <div className={s.hint} aria-hidden="true">
+          スクロールして扉へ
+          <span />
+        </div>
+      )}
     </div>
   );
 });
