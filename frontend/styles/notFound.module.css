@@ -1,68 +1,229 @@
+body:has(main > .message),
+main:has(> .message) {
+  background: #05070b;
+}
+
 main:has(> .message) {
   display: grid;
   place-items: center;
-  /* フッターの縮小で増えた空きは下側に置き、404の案内位置を維持する。 */
-  grid-template-rows: minmax(min-content, calc(100dvh - 140px));
-  align-content: start;
+  padding-top: var(--header-height);
 }
-@media (min-width: 1024px) {
-  main:has(> .message) {
-    grid-template-rows: minmax(min-content, calc(100dvh - 115px));
-  }
-}
+
 .message {
-  width: min(90%, 36rem);
-  padding: calc(var(--header-height) + 32px) 0 32px;
-  text-align: center;
-  text-wrap: balance;
+  --accent: #7ef5e3;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --gutter: 20px;
+  --size: min(280px, 44.1vw);
+  width: min(1360px, 100% - 2 * var(--gutter));
+  display: grid;
+  align-items: center;
+  gap: 48px;
+  padding-block: 32px;
 }
-.message .code {
-  color: #83eee7;
-  font-size: clamp(44px, 10svh, 96px);
-  font-weight: 700;
-  line-height: 1;
+
+.message :is(h1, p) {
+  margin: 0;
+  color: white;
   opacity: 1;
 }
-.message h1 {
-  margin: 16px 0 12px;
-  font-size: clamp(20px, 5vw, 32px);
+
+.sr_only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
 }
+
+.digits {
+  /* 代替フォントの字幅が広くてもリンクの領域を確保する。 */
+  display: grid;
+  grid-template-columns: 0.555em max-content 0.555em;
+  place-items: center;
+  gap: 0.035em;
+  font-size: var(--size);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 0.74;
+}
+
+.digits > span {
+  font-synthesis: none;
+  text-box: trim-both cap alphabetic;
+}
+
+.ring {
+  width: 0.71em;
+  height: auto;
+  color: var(--accent);
+}
+
+/* 回転中も操作できるよう、ボタンによる開閉を開始時の動きと分ける。 */
+@property --not-found-split {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
+@property --not-found-gap {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 1;
+}
+
+.arc {
+  --not-found-split: 0;
+  --not-found-gap: 1;
+  transform-origin: center;
+  /* 円周100を「30・空き20・30」から1本の75にまとめる。
+     閉じたときは101まで描き、継ぎ目を隠す。 */
+  --split: calc(var(--not-found-split) * var(--not-found-gap));
+  --length: calc(101 - 26 * var(--not-found-gap));
+  stroke-dasharray: calc(var(--length) - 45 * var(--split))
+    calc(20 * var(--split)) calc(30 * var(--split)) 25;
+}
+
+.arrow {
+  opacity: 0;
+}
+
+.message:has(a:is(:hover, :focus)) .arc {
+  --not-found-gap: 0;
+}
+
+.message:has(a:is(:hover, :focus)) .arrow {
+  opacity: 1;
+}
+
+.message h1 {
+  font-size: 28px;
+  line-height: 1.35;
+  word-break: keep-all;
+}
+
+.message h1 + p {
+  margin-top: 16px;
+  font-size: 15px;
+  line-height: 1.8;
+  color: #d5d8e4;
+  text-wrap: pretty;
+}
+
 .message nav {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
+  flex-direction: column;
   gap: 12px;
-  margin-top: 24px;
+  margin-top: 40px;
 }
+
 .message a {
-  padding: 12px 20px;
-  border: 1px solid #83eee7;
-  border-radius: 30px;
-  color: #83eee7;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 0 23px;
+  border-radius: 4px;
+  border: 1px solid #5b6178;
+  color: white;
+  font-size: 16px;
   font-weight: 700;
 }
+
 .message a:first-child {
-  background: #83eee7;
-  color: #151331;
+  border-color: transparent;
+  background: var(--accent);
+  color: #05070b;
 }
-.message a:hover {
-  text-decoration: underline;
-  text-underline-offset: 4px;
+
+.message a:first-child:hover {
+  background: #a5fff1;
 }
+
+.message a:last-child:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
 .message a:focus-visible {
-  outline: 2px solid var(--navigation);
+  outline: 2px solid var(--accent);
   outline-offset: 4px;
 }
 
-@media (max-height: 420px) {
+.message a:is(:hover, :focus-visible) svg {
+  transform: translateX(5px);
+}
+
+@media (min-width: 768px) {
   .message {
-    padding-block: calc(var(--header-height) + 12px) 12px;
+    --gutter: 32px;
+    --size: 280px;
+  }
+  .ring {
+    width: 0.715em;
   }
   .message h1 {
-    margin-block: 4px;
-    font-size: 22px;
+    font-size: 32px;
+  }
+  .message h1 + p {
+    margin-top: 20px;
+    max-width: 352px;
+    font-size: 16px;
   }
   .message nav {
-    margin-top: 12px;
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin-top: 44px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .message {
+    --gutter: 64px;
+    /* 画面幅1024pxで260px、1280pxで400px。 */
+    --size: min(400px, 54.6875vw - 300px);
+    grid-template-columns: minmax(0, 1fr) 352px;
+    gap: 40px;
+  }
+}
+
+@media (max-height: 580px) {
+  .message {
+    gap: 24px;
+    padding-block: 24px;
+  }
+  .digits {
+    font-size: min(var(--size), 40svh);
+  }
+  .message nav {
+    margin-top: 24px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .arc {
+    animation:
+      search 1900ms cubic-bezier(0.3, 0.1, 0.2, 1),
+      join 800ms var(--ease) 1100ms backwards;
+    transition: --not-found-gap 800ms var(--ease);
+  }
+  .arrow {
+    transition: opacity 300ms var(--ease);
+  }
+  .message a svg {
+    transition: transform 300ms var(--ease);
+  }
+}
+
+@keyframes search {
+  from {
+    transform: rotate(-2turn);
+  }
+}
+
+@keyframes join {
+  from {
+    --not-found-split: 1;
   }
 }
