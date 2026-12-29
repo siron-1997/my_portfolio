@@ -8,7 +8,7 @@ const { rootMainFiles } = JSON.parse(
 
 /** Next 16 Webpack はルートごとにクライアント参照を出力する。 */
 function entryFiles(route) {
-  const path = route === '/layout' ? '/page' : route;
+  const path = route === '/layout' ? '/(pages)/page' : route;
   const source = readFileSync(
     '.next/server/app' + path + '_client-reference-manifest.js',
     'utf8',
@@ -33,14 +33,14 @@ function entryFiles(route) {
 // Next 16 のランタイムも含む上限（KiB）。Next 15 の旧マニフェストとは計測範囲が異なる。
 const budgets = {
   '/layout': 205,
-  '/page': 360,
+  '/(pages)/page': 360,
   '/_not-found/page': 205,
   '/(pages)/about/page': 260,
   '/(pages)/contact/page': 300,
   '/(pages)/works/page': 300,
   '/(pages)/works/rc-plane-2/page': 205,
   '/(pages)/works/symphony/page': 205,
-  '/(pages)/works/3d/[slug]/page': 260,
+  '/works/3d/[slug]/page': 260,
   '/(pages)/works/3d/rc_plane/page': 205,
   '/(pages)/works/3d/ar400/page': 205,
   '/(pages)/works/ar400/page': 205,

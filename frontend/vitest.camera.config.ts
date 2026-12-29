@@ -17,6 +17,7 @@ export default defineConfig({
       'tests/weather.test.ts',
       'tests/portfolio.test.ts',
       'tests/works.test.ts',
+      'tests/seo.test.ts',
       'tests/notes.test.ts',
       'tests/navigation.test.ts',
       'tests/planeModel.test.ts',

@@ -2,7 +2,7 @@
 
 import { usePathname } from 'next/navigation';
 
-import Loading from '@/components/common/Loading';
+import Loading from './Loading';
 
 const titles: Record<string, string> = {
   '/': 'Home',

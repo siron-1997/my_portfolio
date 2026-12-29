@@ -8,6 +8,21 @@ const browser = await chromium.launch({
 });
 
 try {
+  // 画面が 404 でも loading.tsx が先に 200 を返すことがある。
+  const missing = await browser.newPage();
+  try {
+    const response = await missing.goto(base + '/works/3d/not-published', {
+      timeout: 60000,
+    });
+    assert.equal(response.status(), 404);
+    await missing
+      .getByRole('heading', { name: /ページが.*見つかりません/ })
+      .waitFor();
+    console.info('未登録の3D作品 404 OK');
+  } finally {
+    await missing.close();
+  }
+
   for (const [width, height, reducedMotion] of [
     ...(process.env.DESKTOP_ONLY
       ? []

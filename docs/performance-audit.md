@@ -91,7 +91,7 @@ Bで機体のリクエストは各回1件。Works一覧からの機体取得は0
 
 ### 優先度 高 ｜ 作品データの取得
 
-[Home](../frontend/app/page.tsx) と [Works](../frontend/app/%28pages%29/works/page.tsx) は1時間の再生成を設定しているが、[作品取得処理](../frontend/services/works.ts) は自サイトのAPIを `no-store` で毎回呼ぶ。[3D詳細](../frontend/app/%28pages%29/works/3d/%5Bslug%5D/page.tsx) も同様で、3ページとも本番ビルドで動的ルートになった。Worksでは独立した一覧とカテゴリを順番に待つ。
+[Home](../frontend/app/%28pages%29/page.tsx) と [Works](../frontend/app/%28pages%29/works/page.tsx) は1時間の再生成を設定しているが、[作品取得処理](../frontend/services/works.ts) は自サイトのAPIを `no-store` で毎回呼ぶ。[3D詳細](../frontend/app/works/3d/%5Bslug%5D/page.tsx) も同様で、3ページとも本番ビルドで動的ルートになった。Worksでは独立した一覧とカテゴリを順番に待つ。
 
 | ローカルでのGET | 中央値 | ローカルでのGET | 中央値 |
 | --- | ---: | --- | ---: |
