@@ -41,6 +41,10 @@ export type Skill = Readonly<{
 
   /** 経験年数の表示文字列 */
   year: string;
+
+  /** 経験年数。範囲の場合は下限を示す。 */
+  years: number;
+  maxYears?: number;
 }>;
 
 /** Skills の型定義 */
@@ -52,23 +56,18 @@ export type Skills = Readonly<{
   skills: Skill[];
 }>;
 
-/** CareerHistory の型定義 */
-export type CareerHistory = Readonly<{
-  /** 経歴の年（表示用文字列） */
-  year: string;
+export type CareerHistory = SectionHeader &
+  Readonly<{
+    year: string;
+    current?: boolean;
+    jobs: readonly (SectionHeader & { period: string; technology: string })[];
+  }>;
 
-  /** 経歴のタイトル */
-  title: string;
-
-  /** 経歴の説明文 */
-  description: string;
-
-  /** タイムラインアイコンの種別（学校 or 職歴） */
-  iconType: 'school' | 'work';
-
-  /** タイムラインドットの色（MUI color） */
-  color: 'primary' | 'secondary' | 'success' | 'error' | 'info' | 'warning';
-}>;
+export type PersonalProject = SectionHeader &
+  Readonly<{
+    question: string;
+    technology: string;
+  }>;
 
 /** GSAP アニメーション設定の型 */
 export type AnimationFrom = Readonly<{

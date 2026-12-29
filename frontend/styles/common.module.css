@@ -260,7 +260,7 @@
   pointer-events: none;
 }
 /* 見出しを引き継ぐときだけ、リングを背景から分離して消す。 */
-.loading[data-works-heading] .ring {
+.loading[data-heading='works'] .ring {
   view-transition-name: works-ring;
 }
 .ring svg {

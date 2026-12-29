@@ -16,14 +16,20 @@ type Props = {
   background: 'black' | 'purple';
   /** 実測値がない場合は回転のみ。 */
   percent?: number;
-  /** 一覧の h1 と対応する場合だけ、見出しを引き継ぐ。 */
-  worksHeading?: boolean;
+  /** 移動先の h1 と対応する場合だけ、見出しを引き継ぐ。 */
+  heading?: 'works' | 'about';
   /** 3D描画の準備が完了したら false に切り替える。 */
   active?: boolean;
   children?: ReactNode;
 };
 
-function Ring({ percent }: { percent?: number }) {
+function Ring({
+  percent,
+  toPortrait,
+}: {
+  percent?: number;
+  toPortrait: boolean;
+}) {
   return (
     <div
       className={s.ring}
@@ -31,32 +37,42 @@ function Ring({ percent }: { percent?: number }) {
       aria-label="読み込みの進み具合"
       aria-valuenow={percent}
     >
-      <svg
-        viewBox="0 0 100 100"
-        aria-hidden
-        className={percent === undefined ? s.spin : undefined}
+      <ViewTransition
+        name={toPortrait ? 'about-ring' : 'auto'}
+        default="none"
+        share={toPortrait ? 'about-rim' : 'none'}
+        onShare={({ name }) => {
+          // React は遷移元で onShare を通知する。対応した縁だけを二つの弧から始める。
+          document.getElementById(name)?.setAttribute('data-shared', '');
+        }}
       >
-        <circle
-          cx="50"
-          cy="50"
-          r="47.5"
-          fill="none"
-          stroke="#33296b"
-          strokeWidth="5"
-        />
-        <circle
-          cx="50"
-          cy="50"
-          r="47.5"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="5"
-          strokeLinecap="round"
-          pathLength="100"
-          transform="rotate(-90 50 50)"
-          strokeDasharray={percent === undefined ? '30 20' : percent + ' 100'}
-        />
-      </svg>
+        <svg
+          viewBox="0 0 100 100"
+          aria-hidden
+          className={percent === undefined ? s.spin : undefined}
+        >
+          <circle
+            cx="50"
+            cy="50"
+            r="47.5"
+            fill="none"
+            stroke="#33296b"
+            strokeWidth="5"
+          />
+          <circle
+            cx="50"
+            cy="50"
+            r="47.5"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="5"
+            strokeLinecap="round"
+            pathLength="100"
+            transform="rotate(-90 50 50)"
+            strokeDasharray={percent === undefined ? '30 20' : percent + ' 100'}
+          />
+        </svg>
+      </ViewTransition>
       {percent !== undefined && (
         <span aria-hidden>
           {percent}
@@ -72,12 +88,12 @@ export default function Loading({
   message,
   background,
   percent,
-  worksHeading = false,
+  heading,
   active = true,
   children,
 }: Props) {
   const [shown, setShown] = useState(false);
-  const works = worksHeading && shown;
+  const shared = shown ? heading : undefined;
   useLayoutEffect(() => {
     if (background === 'purple') return disableScroll(true);
   }, [background]);
@@ -91,7 +107,7 @@ export default function Loading({
     <div
       className={s.loading}
       data-background={background}
-      data-works-heading={works || undefined}
+      data-heading={shared}
       data-done={!active || undefined}
       inert={!active}
       onAnimationEnd={(e) => {
@@ -106,9 +122,9 @@ export default function Loading({
       >
         <div className={s.caption}>
           <ViewTransition
-            name={works ? 'works-heading' : 'auto'}
+            name={shared ? shared + '-heading' : 'auto'}
             default="none"
-            share={works ? 'works-title' : 'none'}
+            share={shared ? shared + '-title' : 'none'}
           >
             <strong>{title}</strong>
           </ViewTransition>
@@ -117,7 +133,7 @@ export default function Loading({
           </div>
           {children}
         </div>
-        <Ring percent={percent} />
+        <Ring percent={percent} toPortrait={shared === 'about'} />
       </div>
     </div>
   );

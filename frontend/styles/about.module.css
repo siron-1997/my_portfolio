@@ -1,175 +1,564 @@
-/* ===== About ページ全体レイアウト ===== */
-
-.profile_container {
-  flex-direction: column !important;
+body:has(.about),
+main:has(.about),
+.about {
+  background: #05070b;
 }
-
-.profile {
-  display: flex;
-  flex-direction: column;
-}
-
-.profile_info {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  gap: 40px;
-}
-
-@media screen and (min-width: 1024px) {
-  .profile {
-    flex-direction: row;
-  }
-
-  .profile_info {
-    width: 60%;
-  }
-}
-
-@media screen and (min-width: 1280px) {
-  .profile_info {
-    width: 52%;
-  }
-}
-
-/* ===== Introduction ===== */
-
-.introduction {
-  position: relative;
-  overflow: hidden;
-}
-
-.profile_text {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-}
-
-/* ===== ProfileImage ===== */
-
-.profile_image_container {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  width: 100%;
-  max-width: 350px;
-  margin: 0 auto 25px auto;
-}
-
-.profile_image {
-  border-radius: 99999px;
-  box-shadow: 10px 10px 10px 10px rgba(0, 0, 0, 0.25);
-}
-
-@media screen and (min-width: 1024px) {
-  .profile_image_container {
-    width: 35%;
-    max-width: 450px;
-    margin: 0 auto;
-  }
-
-  .profile_image {
-    box-shadow: 25px 25px 30px 20px rgba(0, 0, 0, 0.35);
-  }
-}
-
-@media screen and (min-width: 1280px) {
-  .profile_image_container {
-    width: 60%;
-  }
-}
-
-/* ===== SkillList ===== */
-
-.skills_list {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 30px;
-  position: relative;
-  width: 100%;
-  overflow: hidden;
-}
-
-.skill_list {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
-  gap: 12px 20px;
-}
-
-@media (min-width: 768px) and (max-width: 1023px) {
-  .skill_list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-.skill {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 8px 0;
-  border-bottom: 1px solid #ffffff26;
-}
-
-.image {
-  object-fit: contain;
-  flex: none;
-}
-.txt {
-  color: white;
+.about {
+  --accent: #7ef5e3;
+  --secondary: #aeb3c4;
+  --rule: rgba(255, 255, 255, 0.14);
+  --gap: 64px;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --size: 240px;
+  --axis: 5px;
+  --point: 24px;
+  padding: calc(var(--header-height) + 32px) 20px var(--gap);
+  color: #d5d8e4;
+  font-size: 15px;
+  line-height: 1.8;
   overflow-wrap: anywhere;
 }
-.txt span {
-  font-weight: 600;
+.inner {
+  max-width: 1360px;
+  margin-inline: auto;
 }
-.txt p {
+.about :is(h1, h2, h3, p) {
+  margin: 0;
+  opacity: 1;
+}
+.about :is(h1, h2, h3) {
+  color: #fff;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.about p {
+  color: inherit;
+  font-size: inherit;
+  line-height: 1.8;
+}
+.about h1 {
+  font-size: 44px;
+  line-height: 1;
+  width: fit-content;
+}
+.hero {
+  display: grid;
+  gap: 28px;
+}
+.intro h2 {
+  font-size: 34px;
+  line-height: 1.2;
+}
+.intro p {
+  margin-top: 16px;
+  max-width: 620px;
+}
+
+.portrait {
+  position: relative;
+  width: min(100%, var(--size));
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 50%;
+}
+/* 元画像の (20,0) から 430px 四方を、円の大きさに合わせて拡縮する。 */
+.portrait img {
+  display: block;
+  width: calc(100% * 460 / 430);
+  max-width: none;
+  height: auto;
+  margin-left: calc(-100% * 20 / 430);
+}
+.rim {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: var(--accent);
+  opacity: 0;
+  pointer-events: none;
+}
+.principles {
+  display: grid;
+  gap: 32px;
+  margin-top: var(--gap);
+  border-top: 1px solid var(--rule);
+  padding-top: 28px;
+}
+.principles h2 {
+  font-size: 22px;
+  margin-bottom: 8px;
+}
+
+.timeline,
+.projects,
+.skills {
+  margin-top: var(--gap);
+}
+.milestone {
+  position: relative;
+  padding-left: 32px;
+  --year-color: #fff;
+}
+.milestone[data-current] {
+  --year-color: var(--accent);
+}
+.milestone:not(:last-child) {
+  padding-bottom: var(--gap);
+}
+/* 各区間は現在の点から、次の項目の同じ高さまで。 */
+.milestone:not(:last-child)::before,
+.milestone:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: var(--axis);
+  top: var(--point);
+  height: 100%;
+  width: 1px;
+  background: #2a303e;
+}
+.milestone:not(:last-child)::after {
+  transform: scaleY(var(--progress, 1));
+  transform-origin: top;
+  background: var(--accent);
+}
+.dot {
+  position: absolute;
+  left: calc(var(--axis) - 5px);
+  top: calc(var(--point) - 5px);
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  z-index: 1;
+  background: var(--accent);
+}
+.milestone h2 {
+  font-size: 19px;
+}
+.milestone h2 > span:last-child {
+  display: block;
+}
+.year {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 14px;
+  color: var(--year-color);
+  font-size: 56px;
+  line-height: 1;
+  letter-spacing: -0.035em;
+}
+.year small {
+  font-size: 16px;
+  letter-spacing: normal;
+  color: #fff;
+}
+.milestone > p {
+  margin-top: 12px;
+  white-space: pre-line;
+}
+.jobs {
+  display: grid;
+  gap: 22px 28px;
+  margin-top: 24px;
   font-size: 14px;
+}
+.jobs li {
+  border-top: 1px solid var(--rule);
+  padding-top: 12px;
+}
+.jobs li > span {
+  color: var(--accent);
+}
+.jobs h3 {
+  font-size: 16px;
+  font-weight: 600;
   margin-top: 2px;
 }
-
-/* ===== CareerHistory ===== */
-.career_history_container {
-  width: min(100%, 1040px);
-  margin-inline: auto;
-  margin-top: 25px;
+.jobs p,
+.project p {
+  margin-top: 5px;
+}
+.about .tech,
+.duration {
+  color: var(--secondary);
+  font-size: 14px;
 }
 
-@media screen and (min-width: 768px) {
-  .career_history_container {
-    margin-top: 40px;
+.projectsTitle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.projectsTitle h2 {
+  font-size: 24px;
+}
+.projectsTitle a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: var(--accent);
+  font-size: 16px;
+  font-weight: 600;
+  scroll-margin-block: calc(var(--header-height) + 16px);
+}
+.projectsTitle a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .projectsTitle a:hover svg {
+    transform: translateX(5px);
   }
 }
-
-@media screen and (min-width: 1024px) {
-  .career_history_container {
-    margin-top: 60px;
-  }
+.project {
+  display: grid;
+  position: relative;
+  row-gap: 16px;
+  padding-block: 30px;
+}
+.project::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
+  background: var(--rule);
+  transform-origin: left;
+}
+.project h3 {
+  font-size: 22px;
+  line-height: 1.6;
+}
+.project strong {
+  display: block;
+  font-size: 18px;
+  line-height: 1.5;
+  color: var(--accent);
 }
 
-.profile_text p {
-  line-height: 1.9;
+.skills {
+  display: grid;
+  gap: 56px;
 }
-.specialties {
-  margin: 28px 0 4px;
+.skills h2 {
+  font-size: 22px;
+  margin-bottom: 20px;
 }
-.projects {
-  color: white;
+.skills ul {
+  display: grid;
+  gap: 12px;
+}
+.skills li {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 24px minmax(104px, 0.74fr) minmax(64px, 1fr);
+  column-gap: 10px;
+  line-height: 1.4;
+}
+.skills img,
+.skillName {
+  grid-row: 1/3;
+}
+.skills img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}
+.skillName {
   font-size: 15px;
-  line-height: 1.85;
+  font-weight: 600;
+  color: #fff;
 }
-.projects dt {
-  border-top: 1px solid #ffffff30;
-  padding-top: 14px;
-  margin: 14px 0 4px;
-  font-weight: 700;
+.duration {
+  grid-column: 3;
 }
-.projects dd {
-  margin: 0;
-  color: #dde1ef;
+.meter {
+  position: relative;
+  height: 4px;
+  background: #1b202c;
 }
-.projects a {
-  color: #78f5ed;
-  text-decoration: underline;
-  text-underline-offset: 4px;
+.meter > span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: #3b7f7a;
+}
+.meter > span:last-child {
+  background: var(--accent);
+}
+
+@media (min-width: 768px) {
+  .about {
+    --size: 280px;
+    --gap: 112px;
+    --axis: 200px;
+    --point: 43px;
+    padding-top: calc(var(--header-height) + 42px);
+    padding-inline: 32px;
+    font-size: 16px;
+  }
+  .about h1 {
+    font-size: 56px;
+  }
+  .hero {
+    grid-template-columns: minmax(0, 1fr) var(--size);
+    grid-template-rows: auto 1fr;
+    column-gap: 44px;
+  }
+  .portrait {
+    grid-area: 1/2/3/3;
+  }
+  .intro {
+    align-self: end;
+  }
+  .intro h2 {
+    font-size: 48px;
+  }
+  .intro p {
+    font-size: 17px;
+    margin-top: 22px;
+  }
+  .principles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+    padding-top: 44px;
+    margin-top: 96px;
+  }
+  .principles h2 {
+    font-size: 28px;
+    margin-bottom: 12px;
+  }
+  .milestone {
+    padding-left: calc(var(--axis) + 36px);
+    padding-top: 9px;
+  }
+  .milestone:not(:last-child) {
+    padding-bottom: 96px;
+  }
+  .milestone h2 {
+    font-size: 26px;
+  }
+  .year {
+    position: absolute;
+    top: 0;
+    left: 0;
+    flex-direction: column;
+    font-size: clamp(74px, 9.6vw, 84px);
+    margin: 0;
+  }
+  .jobs {
+    margin-top: 28px;
+  }
+  .projectsTitle h2 {
+    font-size: 32px;
+  }
+  .project {
+    padding-block: 40px;
+  }
+  .project h3 {
+    font-size: 30px;
+  }
+  .project strong {
+    font-size: 20px;
+  }
+  .skills h2 {
+    font-size: 26px;
+  }
+  .skills ul {
+    gap: 16px;
+  }
+  .skills li {
+    grid-template-columns: 28px 124px minmax(80px, 1fr) 92px;
+    gap: 12px;
+  }
+  .skills img,
+  .skillName {
+    grid-row: 1;
+  }
+  .skills img {
+    width: 28px;
+    height: 28px;
+  }
+  .skillName {
+    font-size: 16px;
+  }
+  .duration {
+    grid-column: 4;
+  }
+}
+
+@media (min-width: 1024px) {
+  .about {
+    --size: 400px;
+    --axis: 340px;
+    padding-inline: 64px;
+  }
+  .intro {
+    margin-bottom: 23px;
+  }
+  .principles {
+    column-gap: 48px;
+  }
+  .year {
+    font-size: 104px;
+  }
+  .milestone {
+    padding-left: calc(var(--axis) + 60px);
+  }
+  .jobs,
+  .project,
+  .skills {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .project,
+  .skills {
+    column-gap: 64px;
+  }
+}
+
+/* 静的HTMLでも、Reactが本文を読み込み表示とは別の領域に出力する場合がある。
+   JSが使えないときだけ本文をそのまま表示し、フッターを最後に置く。 */
+@media (scripting: none) {
+  body:has(> [hidden] > .about) > main {
+    display: none;
+  }
+  body > [hidden]:has(> .about) {
+    display: block;
+  }
+  body:has(> [hidden] > .about) {
+    reading-flow: flex-visual;
+  }
+  body:has(> [hidden] > .about) > footer {
+    order: 1;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .projectsTitle a svg {
+    transition: transform 350ms var(--ease);
+  }
+  :global(html[data-about-intro]) .about .portrait img,
+  .about[data-motion] .portrait img {
+    animation: fade 600ms var(--ease) 450ms backwards;
+  }
+  :global(html[data-about-intro]) .about .rim,
+  .about[data-motion] .rim {
+    animation: fade 400ms var(--ease) 1050ms reverse backwards;
+  }
+  :global(html[data-about-intro]) .about .rim circle,
+  .about[data-motion] .rim circle {
+    stroke-dasharray: 100;
+    animation: draw 600ms var(--ease) backwards;
+  }
+  .about[data-motion] .rim[data-shared] circle {
+    stroke-dasharray: 50 0;
+    animation: join 850ms var(--ease) backwards;
+  }
+  .about[data-motion] .dot {
+    transition:
+      background-color 500ms var(--ease),
+      box-shadow 500ms var(--ease);
+  }
+  .about[data-motion] .year {
+    transition: color 500ms var(--ease);
+  }
+  .about[data-motion] .milestone:not([data-passed]) .dot {
+    background: #2a303e;
+  }
+  .about[data-motion] .milestone:not([data-passed]) .year {
+    color: #454c60;
+  }
+  .dot[data-latest] {
+    box-shadow:
+      0 0 0 6px #7ef5e314,
+      0 0 22px #7ef5e389;
+  }
+  .about[data-motion] [data-reveal]:not([data-visible]):not(.project),
+  .about[data-motion] .project:not([data-visible]) > * {
+    opacity: 0;
+  }
+  .about[data-motion] .project:not([data-visible])::before {
+    transform: scaleX(0);
+  }
+  :global(html[data-about-intro])
+    .about
+    :is(.intro, .principles, .timeline)
+    [data-reveal],
+  .about[data-motion] [data-visible]:not(.project),
+  .about[data-motion] .project[data-visible] > * {
+    animation:
+      rise 700ms var(--ease) backwards,
+      fade 600ms var(--ease) backwards;
+    animation-delay: var(--delay, 0ms);
+  }
+  .about[data-motion] .project[data-visible]::before {
+    animation: stretch 900ms var(--ease) backwards;
+  }
+  .about[data-motion] .project[data-visible] > div {
+    animation-delay: 150ms;
+  }
+  .about .intro h2 {
+    --delay: 260ms;
+  }
+  .about .intro p {
+    --delay: 390ms;
+  }
+  .about .principles [data-reveal] {
+    --delay: 510ms;
+  }
+  .about[data-motion] .skills [data-visible] .meter {
+    animation-delay: inherit;
+  }
+  .about[data-motion] .skills [data-visible] .meter > span {
+    animation: stretch 900ms var(--ease) backwards;
+    animation-delay: inherit;
+    transform-origin: left;
+  }
+  @media (min-width: 768px) {
+    .about .principles [data-reveal]:nth-child(2) {
+      --delay: 610ms;
+    }
+    .about .principles [data-reveal]:nth-child(3) {
+      --delay: 710ms;
+    }
+  }
+  @media (min-width: 1024px) {
+    .about[data-motion] .jobs [data-visible]:nth-child(even) {
+      animation-delay: 100ms;
+    }
+  }
+}
+@keyframes rise {
+  from {
+    transform: translateY(28px);
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes stretch {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 100;
+  }
+}
+@keyframes join {
+  from {
+    r: 47.5px;
+    stroke-width: 5;
+    stroke-dasharray: 30 20;
+  }
 }

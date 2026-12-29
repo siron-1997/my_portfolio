@@ -1,65 +1,37 @@
-'use client';
-
-import React, { type JSX, useEffect, useRef } from 'react';
 import Image from 'next/image';
 
-import { Typography } from '@mui/material';
-import cn from 'classnames';
-
-import { skillsListAnimation } from '@/animations/about';
 import { SKILLS } from '@/constants/about';
 import s from '@/styles/about.module.css';
 
-const SkillsList = React.memo((): JSX.Element => {
-  /** スキルリストのコンテナ要素の参照 Ref */
-  const ref = useRef<HTMLDivElement | null>(null);
+const percentage = (years: number) => Math.min(100, (years / 5) * 100) + '%';
 
-  useEffect(() => {
-    if (!ref.current) return;
-
-    /** スキルリストのアニメーションを初期化 */
-    const ctx = skillsListAnimation({
-      skillList: ref.current.querySelectorAll(
-        '.skills-list-container',
-      ) as NodeListOf<Element>,
-      ref,
-    });
-
-    return () => {
-      ctx.revert();
-    };
-  }, []);
-
+export default function SkillList() {
   return (
-    <div className={s.skills_list} ref={ref}>
+    <div className={s.skills}>
       {SKILLS.map(({ title, skills }) => (
-        <div key={title} className="skills-list-container">
-          <Typography component="h3" variant="h3">
-            {title}
-          </Typography>
-          <ul className={cn(s.skill_list, 'skill-list')}>
-            {skills.map((item) => (
-              <li key={item.name} className={s.skill}>
-                <Image
-                  src={item.image}
-                  alt=""
-                  width={44}
-                  height={44}
-                  className={s.image}
-                />
-                <div className={s.txt}>
-                  <span>{item.name}</span>
-                  <p>{item.year}</p>
-                </div>
+        <section key={title}>
+          <h2>{title}</h2>
+          <ul>
+            {skills.map(({ name, image, year, years, maxYears }, i) => (
+              <li
+                key={name}
+                data-reveal="skill"
+                style={{ animationDelay: i * 40 + 'ms' }}
+              >
+                <Image src={image} alt="" width={28} height={28} />
+                <span className={s.skillName}>{name}</span>
+                <span className={s.meter} aria-hidden="true">
+                  {maxYears !== undefined && (
+                    <span style={{ width: percentage(maxYears) }} />
+                  )}
+                  <span style={{ width: percentage(years) }} />
+                </span>
+                <span className={s.duration}>{year}</span>
               </li>
             ))}
           </ul>
-        </div>
+        </section>
       ))}
     </div>
   );
-});
-
-SkillsList.displayName = 'SkillsList';
-
-export default SkillsList;
+}

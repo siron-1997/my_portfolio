@@ -13,7 +13,8 @@ const titles: Record<string, string> = {
 
 export default function LoadingPage() {
   const path = usePathname();
-  const works = path === '/works';
+  const heading =
+    path === '/works' ? 'works' : path === '/about' ? 'about' : undefined;
   // 3Dはモデル側で進捗を表示。制作ノートでは上部バーだけを使う。
   if (path.startsWith('/works/'))
     return (
@@ -31,8 +32,8 @@ export default function LoadingPage() {
       <Loading
         title={titles[path] ?? 'Home'}
         message="Loading..."
-        background={works ? 'black' : 'purple'}
-        worksHeading={works}
+        background={heading ? 'black' : 'purple'}
+        heading={heading}
       />
     </div>
   );

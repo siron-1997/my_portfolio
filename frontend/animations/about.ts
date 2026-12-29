@@ -1,167 +1,85 @@
-import { gsap } from 'gsap';
-import ScrollTrigger from 'gsap/ScrollTrigger';
-import type React from 'react';
+/** JSが使えない場合や動きを減らす設定では、CSSの完成形をそのまま表示する。 */
+export function animateAbout(root: HTMLDivElement) {
+  const motion = window.matchMedia('(prefers-reduced-motion: no-preference)');
+  const items = Array.from(root.querySelectorAll<HTMLElement>('[data-reveal]'));
+  const pending = new Set(items);
+  const stops = Array.from(
+    root.querySelectorAll<HTMLElement>('[data-milestone]'),
+    (entry) => ({
+      entry,
+      dot: entry.querySelector<HTMLElement>('[data-dot]')!,
+    }),
+  );
+  let frame = 0;
 
-import {
-  BACK_OUT_OPACITY_LEFT_MOVE,
-  POWER2_OUT_OPACITY_LEFT_MOVE,
-  POWER2_OUT_OPACITY_RIGHT_MOVE,
-} from '@/constants/common';
-import { getScrollTriggerOption } from '@/utils';
-
-gsap.registerPlugin(ScrollTrigger);
-
-type PortalProps = {
-  /** ポータルの見出し要素 */
-  title: HTMLHeadingElement;
-
-  /** コンテナの参照 Ref */
-  ref: React.RefObject<HTMLHeadingElement | null>;
-};
-
-type IntroductionProps = {
-  /** 自己紹介のセクション要素 */
-  section: HTMLElement;
-
-  /** コンテナの参照 Ref */
-  ref: React.RefObject<HTMLDivElement | null>;
-};
-
-type ProfileImageProps = {
-  /** プロフィール画像要素 */
-  image: HTMLImageElement;
-
-  /** コンテナの参照 Ref */
-  ref: React.RefObject<HTMLDivElement | null>;
-};
-
-type SkillsProps = {
-  /** スキルリスト要素のノードリスト */
-  skillList: NodeListOf<Element>;
-
-  /** コンテナの参照 Ref */
-  ref: React.RefObject<HTMLDivElement | null>;
-};
-
-type CareerHistoryProps = {
-  /** キャリアヒストリー要素のノードリスト */
-  elements: NodeListOf<Element>;
-
-  /** コンテナの参照 Ref */
-  ref: React.RefObject<HTMLDivElement | null>;
-};
-
-/**
- * ポータルタイトルのアニメーション初期化処理
- * ページ表示時に左からフェードインするアニメーションを設定する。
- *
- * @returns {gsap.Context} GSAP コンテキスト
- */
-export const portalAnimation = ({ title, ref }: PortalProps): gsap.Context => {
-  return gsap.context(() => {
-    gsap.fromTo(title, BACK_OUT_OPACITY_LEFT_MOVE.from, {
-      ...BACK_OUT_OPACITY_LEFT_MOVE.to,
-      delay: 0.4,
+  function update() {
+    frame = 0;
+    const height = window.innerHeight;
+    const end =
+      window.scrollY + height >= document.documentElement.scrollHeight - 1;
+    const line = height * 0.62;
+    // 座標の読み取りを先にまとめる。飛び越した項目も含めて表示する。
+    const reveal = Array.from(pending).filter(
+      (el) => end || el.getBoundingClientRect().top <= height * 0.91,
+    );
+    const centers = stops.map(({ dot }) => {
+      const { top, bottom } = dot.getBoundingClientRect();
+      return (top + bottom) / 2;
     });
-  }, ref);
-};
 
-/**
- * 紹介文のアニメーション初期化処理
- * ページ表示時に左からフェードインするアニメーションを設定する。
- *
- * @returns {gsap.Context} GSAP コンテキスト
- */
-export const introductionAnimation = ({
-  section,
-  ref,
-}: IntroductionProps): gsap.Context => {
-  return gsap.context(() => {
-    gsap.fromTo(section, POWER2_OUT_OPACITY_LEFT_MOVE.from, {
-      ...POWER2_OUT_OPACITY_LEFT_MOVE.to,
-      delay: 0.4,
+    for (const el of reveal) {
+      el.toggleAttribute('data-visible', true);
+      pending.delete(el);
+    }
+    stops.forEach(({ entry, dot }, i) => {
+      const position = centers[i];
+      const next = centers[i + 1];
+      const passed = position <= line;
+      entry.toggleAttribute('data-passed', passed);
+      dot.toggleAttribute(
+        'data-latest',
+        passed && (next === undefined || next > line),
+      );
+      if (next !== undefined) {
+        const progress = Math.max(
+          0,
+          Math.min(1, (line - position) / (next - position)),
+        );
+        entry.style.setProperty('--progress', String(progress));
+      }
     });
-  }, ref);
-};
+  }
 
-/**
- * プロフィール画像のアニメーション初期化処理
- * ページ表示時に右からフェードインするアニメーションを設定する。
- *
- * @returns {gsap.Context} GSAP コンテキスト
- */
-export const profileImageAnimation = ({
-  image,
-  ref,
-}: ProfileImageProps): gsap.Context => {
-  return gsap.context(() => {
-    gsap.fromTo(image, POWER2_OUT_OPACITY_RIGHT_MOVE.from, {
-      ...POWER2_OUT_OPACITY_RIGHT_MOVE.to,
+  function schedule() {
+    if (!frame) frame = requestAnimationFrame(update);
+  }
+  const resize = new ResizeObserver(schedule);
+
+  function stop() {
+    root.removeAttribute('data-motion');
+    root.querySelector('#about-ring')?.removeAttribute('data-shared');
+    cancelAnimationFrame(frame);
+    frame = 0;
+    resize.disconnect();
+    window.removeEventListener('scroll', schedule);
+    window.removeEventListener('resize', schedule);
+    stops.forEach(({ entry, dot }) => {
+      entry.style.removeProperty('--progress');
+      dot.removeAttribute('data-latest');
     });
-  }, ref);
-};
-
-/**
- * スキルリストのアニメーション初期化処理
- * ページ表示時に左からフェードインするアニメーションを設定する。
- *
- * @returns {gsap.Context} GSAP コンテキスト
- */
-export const skillsListAnimation = ({
-  skillList,
-  ref,
-}: SkillsProps): gsap.Context => {
-  return gsap.context(() => {
-    Array.from(skillList).forEach((item: Element, i: number) => {
-      /** スキルリストのタイトル要素 */
-      const title = item.querySelector('h3');
-
-      /** スキルリストの要素 */
-      const list = item.querySelectorAll('.skill-list');
-
-      /** タイトルのアニメーション */
-      gsap.fromTo(title, POWER2_OUT_OPACITY_LEFT_MOVE.from, {
-        ...POWER2_OUT_OPACITY_LEFT_MOVE.to,
-        ...getScrollTriggerOption({
-          delay: 0.4,
-          element: item as HTMLElement,
-          id: i.toString(),
-        }),
-      });
-
-      /** リストのアニメーション */
-      gsap.fromTo(list, POWER2_OUT_OPACITY_LEFT_MOVE.from, {
-        ...POWER2_OUT_OPACITY_LEFT_MOVE.to,
-        ...getScrollTriggerOption({
-          delay: 0.8,
-          element: item as HTMLElement,
-          id: i.toString(),
-        }),
-      });
-    });
-  }, ref);
-};
-
-/** キャリアヒストリーのアニメーション初期化処理
- * ページ表示時に左からフェードインするアニメーションを設定する。
- *
- * @returns gsap.Context
- */
-export const careerHistoryAnimation = ({
-  elements,
-  ref,
-}: CareerHistoryProps): gsap.Context => {
-  return gsap.context(() => {
-    /** キャリアヒストリーの要素ごとのアニメーション */
-    Array.from(elements).forEach((element: Element, i: number) => {
-      gsap.fromTo(element, POWER2_OUT_OPACITY_LEFT_MOVE.from, {
-        ...POWER2_OUT_OPACITY_LEFT_MOVE.to,
-        ...getScrollTriggerOption({
-          delay: 0.4,
-          element: element as HTMLElement,
-          id: i.toString(),
-        }),
-      });
-    });
-  }, ref);
-};
+  }
+  function start() {
+    if (!motion.matches) return stop();
+    update();
+    root.toggleAttribute('data-motion', true);
+    resize.observe(root);
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule);
+  }
+  start();
+  motion.addEventListener('change', start);
+  return () => {
+    motion.removeEventListener('change', start);
+    stop();
+  };
+}
