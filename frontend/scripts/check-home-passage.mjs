@@ -537,6 +537,7 @@ try {
         ? [
             [768, 1024],
             [390, 844],
+            [844, 390],
           ]
         : []),
     ]) {
@@ -554,12 +555,15 @@ try {
         ),
       );
       await save(stem + '-0');
+      // The portrait camera fills the screen with the doorway earlier
+      // (around 1.174 at 390×844). Sample the shader before the CSS handoff.
+      const beforeCrossing = width < height ? 1.15 : 1.18;
       let ramp;
-      for (const s of [0.55, 0.96, 1.1, 1.18, 1.3]) {
+      for (const s of [0.55, 0.96, 1.1, beforeCrossing, 1.3]) {
         await at(s);
         assert.equal(await page.locator('h1').isVisible(), false);
         if (s < 1.3) assert.equal(await through(), 0);
-        if (s === 1.18) ramp = await doorway();
+        if (s === beforeCrossing) ramp = await doorway();
         if (s === 1.3) {
           const room = await doorway();
           assert.ok(

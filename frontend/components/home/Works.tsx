@@ -10,13 +10,7 @@ import type { WorkCard } from '@/services/portfolio';
 import s from '@/styles/home.module.css';
 import list from '@/styles/works.module.css';
 
-export default function Works({
-  data,
-  compact,
-}: {
-  data: WorkCard[];
-  compact?: boolean;
-}) {
+export default function Works({ data }: { data: WorkCard[] }) {
   const grid = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = grid.current;
@@ -31,10 +25,7 @@ export default function Works({
     return () => observer.disconnect();
   }, []);
   return (
-    <section
-      className={cn(list.page, s.works, compact && s.compact)}
-      aria-labelledby="works-title"
-    >
+    <section className={cn(list.page, s.works)} aria-labelledby="works-title">
       <div className={list.inner}>
         <div className={list.heading}>
           <ViewTransition
