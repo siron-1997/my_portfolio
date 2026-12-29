@@ -23,14 +23,19 @@ type Props = {
   children?: ReactNode;
 };
 
+// 150ms 待ちの間は、フッターから来た場合だけ共有元に対応する。
+const arrival = { default: 'none', 'footer-next': 'footer-arrival' };
+
 function Ring({
+  shown,
   percent,
   heading,
 }: {
+  shown: boolean;
   percent?: number;
   heading?: Props['heading'];
 }) {
-  const shared = heading === 'about' || heading === 'contact';
+  const shared = heading && (!shown || heading !== 'works');
   return (
     <div
       className={s.ring}
@@ -42,11 +47,13 @@ function Ring({
         name={shared ? heading + '-ring' : 'auto'}
         default="none"
         share={
-          shared
-            ? heading === 'about'
-              ? 'about-rim'
-              : 'contact-progress'
-            : 'none'
+          !shown
+            ? arrival
+            : shared
+              ? heading === 'about'
+                ? 'about-rim'
+                : 'contact-progress'
+              : 'none'
         }
         onShare={({ name }) => {
           // React は遷移元で onShare を通知する。対応した輪だけを二つの弧から始める。
@@ -114,6 +121,7 @@ export default function Loading({
     <div
       className={s.loading}
       data-background={background}
+      data-loading-visible={shown || undefined}
       data-heading={shared}
       data-done={!active || undefined}
       inert={!active}
@@ -129,9 +137,9 @@ export default function Loading({
       >
         <div className={s.caption}>
           <ViewTransition
-            name={shared ? shared + '-heading' : 'auto'}
+            name={heading ? heading + '-heading' : 'auto'}
             default="none"
-            share={shared ? shared + '-title' : 'none'}
+            share={!shown ? arrival : shared ? shared + '-title' : 'none'}
           >
             <strong>{title}</strong>
           </ViewTransition>
@@ -140,7 +148,7 @@ export default function Loading({
           </div>
           {children}
         </div>
-        <Ring percent={percent} heading={shared} />
+        <Ring percent={percent} heading={heading} shown={shown} />
       </div>
     </div>
   );

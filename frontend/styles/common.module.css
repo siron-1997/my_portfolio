@@ -148,32 +148,6 @@
   }
 }
 
-/** ============================================================
- * Hamburger
- * ============================================================ */
-
-.hamburger {
-  display: grid;
-  place-items: center;
-  min-width: 44px;
-  min-height: 44px;
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-}
-
-.hamburger_icon {
-  width: 40px;
-  height: 40px;
-}
-
-@media screen and (min-width: 768px) {
-  .hamburger_icon {
-    width: 50px;
-    height: 50px;
-  }
-}
-
 /* ページと3Dモデルで共通のローディング。ヘッダーは z-index: 8000。 */
 .loading {
   --ring-color: #7ef5e3;
@@ -212,6 +186,15 @@
   overflow: hidden;
   gap: 36px;
   text-align: center;
+  animation: appear 200ms var(--ease) 150ms backwards;
+}
+/* 共有される題名と円を、読み込み待ちの150msにも連続して描画する。
+   表示イベントは元の animationstart で判定し、補足と光は従来どおり待つ。 */
+:root:active-view-transition-type(footer-next) .content {
+  opacity: 1 !important;
+}
+:root:active-view-transition-type(footer-next) .message,
+:root:active-view-transition-type(footer-next) .ring::before {
   animation: appear 200ms var(--ease) 150ms backwards;
 }
 .caption {

@@ -1,6 +1,14 @@
 main:has(> .message) {
   display: grid;
   place-items: center;
+  /* フッターの縮小で増えた空きは下側に置き、404の案内位置を維持する。 */
+  grid-template-rows: minmax(min-content, calc(100dvh - 140px));
+  align-content: start;
+}
+@media (min-width: 1024px) {
+  main:has(> .message) {
+    grid-template-rows: minmax(min-content, calc(100dvh - 115px));
+  }
 }
 .message {
   width: min(90%, 36rem);

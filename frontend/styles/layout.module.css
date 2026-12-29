@@ -1,210 +1,470 @@
-/* ============================================================
-   Footer
-   ============================================================ */
-
+.header,
 .footer {
-  position: relative;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  background-color: rgba(15, 9, 30, 0.6);
-  backdrop-filter: blur(50px);
-  z-index: 100;
+  --surface: #05070b;
+  --accent: #7ef5e3;
+  --rule: rgba(255, 255, 255, 0.14);
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --gutter: 20px;
+  color: #d5d8e4;
+  background: var(--surface);
 }
 
-.footer_row {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  gap: 15px;
-  min-height: 140px;
+.header :is(a, button):focus-visible,
+.footer a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
-
-.sns {
-  display: flex;
-  gap: 30px;
-}
-
-@media screen and (min-width: 768px) {
-  .sns {
-    gap: 30px;
-  }
-}
-
-@media screen and (min-width: 1024px) {
-  .footer_row {
-    justify-content: space-between;
-    flex-direction: row;
-    min-height: 115px;
-  }
-}
-
-/* ============================================================
-   Header
-   ============================================================ */
 
 .header {
   position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  width: 100%;
-  background-color: rgba(15, 9, 30, 0.5);
-  backdrop-filter: blur(50px);
+  inset: 0 0 auto;
   z-index: 8000;
-}
-
-.header_row {
-  display: flex;
-  gap: 12px;
-  align-items: center;
   height: var(--header-height);
+  box-shadow: inset 0 -1px var(--rule);
 }
-
-.header_row > a {
-  margin-right: auto;
+/* 不透明な固定ヘッダーの背後で WebGL の下端まで欠ける現象を防ぐ。
+   3D作品だけ従来の背景合成を保つ。前面の単色は不透明なまま。 */
+body:has([data-product-tour]) .header {
+  backdrop-filter: blur(1px);
 }
-
-.logo {
-  position: relative;
-  width: 150px;
-  height: 50px;
-  max-height: 50px;
-}
-
-.drawer_header {
-  position: absolute;
-  top: 0;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  width: 100%;
-  height: var(--header-height);
-  padding: 0 16px;
-  margin: 0 auto;
-}
-
-@media screen and (min-width: 768px) {
-  .logo {
-    max-width: 175px;
-  }
-}
-
-@media screen and (min-width: 1024px) {
-  .logo {
-    max-width: 200px;
-  }
-}
-
-/* ============================================================
-   Navigation
-   ============================================================ */
-
-.navigation {
-  display: flex;
-  justify-content: center;
+.bar {
+  width: min(100% - 40px, 1728px);
   height: 100%;
-  background-color: var(--bg-color-dark-sub);
-}
-
-.navigation ul {
+  margin-inline: auto;
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 35px;
-  margin-top: calc(var(--header-height) + 50px);
-}
-
-.navigation li {
-  position: relative;
-  display: flex;
-  justify-content: center;
-  padding: 0;
-}
-
-.navigation a {
-  font-weight: bold;
-  line-height: 1.5;
-  color: #fff;
-  opacity: 0.9;
-}
-
-.navigation a::after {
-  position: absolute;
-  content: '';
-  left: 0;
-  width: 100%;
-  height: 2px;
-  background: var(--navigation);
-  bottom: -6px;
-  transform: scale(0, 1);
-  transform-origin: center top;
-  transition: transform 0.3s;
-}
-
-.navigation a:hover::after {
-  transform: scale(1, 1);
-}
-
-@media screen and (min-width: 1024px) {
-  .header_row .navigation {
-    background-color: transparent;
-  }
-
-  .header_row .navigation ul {
-    flex-direction: row;
-    gap: 25px;
-    margin-top: 0;
-  }
-}
-
-body:has([id='3d-page-header']) .footer_row {
-  min-height: 0;
-  padding-block: 12px;
-  gap: 6px;
-}
-body:has([id='3d-page-header']) .footer {
-  background: #100b1f;
-}
-
-@media (orientation: landscape) and (max-height: 699px) {
-  body:has([data-camera-layer]) .footer_row {
-    flex-direction: row;
-    justify-content: space-between;
-    padding-block: 6px;
-  }
-  body:has([data-camera-layer]) .sns {
-    gap: 16px;
-  }
-  body:has([data-camera-layer]) .sns a {
-    display: flex;
-    align-items: center;
-    min-height: 44px;
-  }
-}
-
-/* 全画面の製品ビューアでも、操作部を隠さずにSNSと著作権表示を残す。 */
-body:has([data-product-tour]) .footer_row {
-  flex-direction: row;
-  min-height: 48px;
-  gap: 10px;
   justify-content: space-between;
 }
-body:has([data-product-tour]) .sns {
-  gap: clamp(0px, 1vw, 16px);
-}
-body:has([data-product-tour]) .sns a {
+.logo,
+.toggle {
+  position: relative;
+  z-index: 1;
   display: grid;
   place-items: center;
-  width: 44px;
   height: 44px;
 }
-body:has([data-product-tour]) .sns img {
+.logo img {
+  width: 130px;
+  height: auto;
+}
+.ring {
+  display: block;
+  flex: none;
+  color: var(--accent);
+  stroke-width: 7;
+}
+.arc {
+  stroke-dasharray: 100 0 0 0;
+}
+.toggle {
+  width: 44px;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+.toggle .ring {
+  width: 44px;
+  stroke-width: 3;
+}
+.toggle span {
+  position: absolute;
+  inset: 0;
+}
+.toggle span::before,
+.toggle span::after {
+  content: '';
+  position: absolute;
+  top: 21px;
+  left: 13px;
+  width: 18px;
+  height: 2px;
+  background: white;
+}
+.toggle[aria-expanded='false'] .arc {
+  stroke-dasharray: 30 20 30 20;
+}
+.toggle span::before {
+  transform: translateY(-4px);
+}
+.toggle span::after {
+  transform: translateY(4px);
+}
+.toggle[aria-expanded='true'] span::before {
+  transform: rotate(45deg);
+}
+.toggle[aria-expanded='true'] span::after {
+  transform: rotate(-45deg);
+}
+.navigation a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+.navigation .ring {
+  opacity: 0;
+}
+.navigation a[aria-current],
+.navigation a:is(:hover, :focus-visible) {
+  color: #fff;
+}
+.navigation a[aria-current] .ring {
+  opacity: 1;
+}
+
+/* 表示中の読み込みにだけ同期する。Homeでは現在地リンク自体がない。 */
+body:has(main [data-loading-visible]) .navigation a[aria-current] .arc {
+  stroke-dasharray: 30 20 30 20;
+}
+
+@media (max-width: 767px) {
+  html:has(.header[data-open='true']),
+  body:has(.header[data-open='true']) {
+    overflow: hidden !important;
+  }
+  .menu {
+    position: fixed;
+    height: 100dvh;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    padding: calc(var(--header-height) + clamp(24px, 10svh, 86px)) 20px
+      max(20px, env(safe-area-inset-bottom));
+    background:
+      radial-gradient(circle at top right, #1b0f4a, transparent 65%),
+      var(--surface);
+    clip-path: circle(0 at calc(100% - 42px) calc(var(--header-height) / 2));
+    visibility: hidden;
+    pointer-events: none;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .header[data-open='true'] .menu {
+    clip-path: circle(150% at calc(100% - 42px) calc(var(--header-height) / 2));
+    visibility: visible;
+    pointer-events: auto;
+  }
+  .navigation a {
+    height: 84px;
+    gap: 18px;
+    font-size: 46px;
+    font-weight: 700;
+    line-height: 1;
+  }
+  .navigation .ring {
+    width: 26px;
+  }
+  .menu .info {
+    margin: auto 0 0;
+    padding-top: 24px;
+    padding-bottom: 0;
+  }
+}
+
+@media (min-width: 768px) {
+  .header,
+  .footer {
+    --gutter: 32px;
+  }
+  .bar {
+    width: min(100% - 64px, 1728px);
+  }
+  .toggle,
+  .menu .info {
+    display: none;
+  }
+  .logo img {
+    width: 150px;
+  }
+  .navigation ul {
+    display: flex;
+    gap: 28px;
+  }
+  .navigation a {
+    gap: 9px;
+    font-size: 16px;
+  }
+  .navigation .ring {
+    width: 14px;
+    stroke-width: 10;
+  }
+  .navigation a:not([aria-current]) .arc {
+    stroke-dasharray: 0 100 0 0;
+  }
+  .navigation a:is(:hover, :focus-visible) .ring {
+    opacity: 1;
+  }
+  .navigation a:not([aria-current]):is(:hover, :focus-visible) .arc {
+    stroke-dasharray: 50 50 0 0;
+  }
+}
+
+.footer {
+  position: relative;
+  z-index: 100;
+  flex: none;
+}
+.next,
+.lower {
+  display: block;
+  padding-inline: var(--gutter);
+  box-shadow: inset 0 1px var(--rule);
+}
+.next {
+  color: white;
+  padding-block: 40px;
+}
+.footer a.next:focus-visible {
+  outline-offset: -3px;
+}
+.next:is(:hover, :focus-visible) {
+  background: #0a0d18;
+}
+.callout,
+.info {
+  max-width: 1360px;
+  margin-inline: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.callout {
+  gap: 8px;
+}
+.label {
+  display: block;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #aeb3c4;
+}
+.title {
+  display: block;
+  width: fit-content;
+  margin-top: 10px;
+  font-size: 52px;
+  font-weight: 700;
+  line-height: 1;
+}
+/* 最小幅でも長い Contact とリングの間に余白を残す。 */
+@media (max-width: 355px) {
+  .next[href='/contact'] .callout > span:first-child {
+    min-width: 0;
+  }
+  .next[href='/contact'] .title {
+    transform: scaleX(0.84);
+    transform-origin: left;
+  }
+}
+.destination {
+  display: block;
+}
+.next .ring {
+  width: 96px;
+  stroke-width: 3;
+}
+.next .arc {
+  stroke-dasharray: 25 75 0 0;
+}
+.next:is(:hover, :focus-visible) .arc {
+  stroke-dasharray: 100 0 0 0;
+}
+.info {
+  flex-direction: column;
+  align-items: flex-start;
+  padding-block: 24px;
+  gap: 12px;
+}
+.info small {
+  font-size: 14px;
+  color: #aeb3c4;
+  line-height: 1.5;
+}
+.social {
+  display: flex;
+  gap: clamp(10px, calc(25vw - 68px), 30px);
+}
+.social a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
+  gap: 8px;
+  font-size: 15px;
+}
+.social a:is(:hover, :focus-visible) {
+  color: var(--accent);
+}
+.social span {
   width: 24px;
   height: 24px;
+  background: currentColor;
+  mask: center / contain no-repeat;
 }
-body:has([data-product-tour]) .copyright p {
+.social a:first-child span {
+  width: 19px;
+  height: 19px;
+}
+
+@media (min-width: 768px) {
+  .next {
+    padding-block: 56px;
+  }
+  .label {
+    font-size: 16px;
+  }
+  .title {
+    font-size: 80px;
+    margin-top: 16px;
+  }
+  .next .ring {
+    width: 132px;
+  }
+  .info {
+    flex-direction: row-reverse;
+    align-items: center;
+    height: 92px;
+    padding-block: 0;
+  }
+}
+@media (min-width: 1024px) {
+  .footer {
+    --gutter: 64px;
+  }
+  .next {
+    padding-block: 72px;
+  }
+  .title {
+    font-size: 112px;
+  }
+  .next .ring {
+    width: 168px;
+  }
+}
+
+/* 3D作品のカメラと操作バーは body 直下のフッターを基準にする。 */
+.compact .lower {
+  padding-inline: min(4vw, 32px);
+}
+.compact .info {
+  flex-direction: row-reverse;
+  align-items: center;
+  height: 48px;
+  padding: 0;
+  max-width: 1728px;
+  gap: 4px;
+}
+.compact .info small {
   font-size: clamp(10px, 2.7vw, 13px);
-  margin: 0;
+}
+.compact .social {
+  gap: clamp(0px, 1vw, 16px);
+}
+.compact .social a {
+  justify-content: center;
+}
+.compact .social a:focus-visible {
+  outline-offset: -2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .navigation .ring,
+  .navigation a,
+  .social a,
+  .next {
+    transition:
+      color 250ms var(--ease),
+      background-color 350ms var(--ease),
+      opacity 250ms var(--ease);
+  }
+  .toggle span::before,
+  .toggle span::after {
+    transition: transform 400ms var(--ease);
+  }
+  .toggle .arc,
+  .navigation .arc {
+    transition: stroke-dasharray 500ms var(--ease);
+  }
+  .next .arc {
+    transition: stroke-dasharray 800ms var(--ease);
+  }
+  body:has(main [data-loading-visible]) .navigation a[aria-current] .ring {
+    animation: spin 1.3s linear infinite;
+  }
+}
+@media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+  .menu {
+    transition:
+      clip-path 600ms var(--ease),
+      visibility 0s 600ms;
+  }
+  .header[data-open='true'] .menu {
+    transition: clip-path 750ms var(--ease);
+  }
+  @media (scripting: enabled) {
+    .header[data-open='false'] .menu {
+      interactivity: inert;
+    }
+  }
+  .header[data-open='true'] .navigation li {
+    animation: rise 600ms var(--ease) 160ms backwards;
+  }
+  .header[data-open='true'] .navigation li:nth-child(2) {
+    animation-delay: 220ms;
+  }
+  .header[data-open='true'] .navigation li:nth-child(3) {
+    animation-delay: 280ms;
+  }
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+
+@media (scripting: none) {
+  /* 3Dなどで読み込み表示が残っても、末尾のリンクを覆わせない。 */
+  .footer {
+    z-index: 7000;
+  }
+}
+
+/* スクリプトが使えないときも、全リンクをヘッダーからたどれる。 */
+@media (scripting: none) and (max-width: 767px) {
+  .toggle,
+  .menu .info,
+  .navigation .ring {
+    display: none;
+  }
+  .bar {
+    width: calc(100% - 24px);
+  }
+  .logo img {
+    width: clamp(78px, 26vw, 130px);
+  }
+  .header .menu {
+    display: block;
+    position: static;
+    height: auto;
+    overflow: visible;
+    background: none;
+    clip-path: none;
+    padding: 0;
+    visibility: visible;
+    pointer-events: auto;
+  }
+  .navigation ul {
+    display: flex;
+    gap: clamp(4px, 2vw, 20px);
+  }
+  .navigation a {
+    height: 44px;
+    min-width: 44px;
+    justify-content: center;
+    font-size: clamp(13px, 3vw, 16px);
+  }
 }
