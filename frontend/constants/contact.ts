@@ -74,6 +74,11 @@ export const CONTACT_PURPOSE = {
 /** 入力できる文字数の上限。 */
 export const CONTACT_MAX = { name: 100, email: 254, message: 5000 } as const;
 
+// Zod の JIT 判定で Function() が CSP に違反するため、z.object() の初期化前に JIT を無効にする。
+if (typeof window !== 'undefined') {
+  z.config({ jitless: true });
+}
+
 /** お問い合わせとして送信する3項目。前後の空白は除き、画面とAPIの両方で検証する。 */
 export const contactSchema = z.object({
   /** 氏名（必須） */
