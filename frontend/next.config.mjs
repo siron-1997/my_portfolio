@@ -1,5 +1,42 @@
+const supabaseHostname = 'sszpjlziqoogvouruaee.supabase.co';
+
+const contentSecurityPolicy = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:",
+  "worker-src 'self' blob:",
+  "style-src 'self' 'unsafe-inline'",
+  `img-src 'self' data: blob: https://${supabaseHostname}`,
+  `connect-src 'self' data: blob: https://${supabaseHostname}`,
+  "font-src 'self' data:",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+].join('; ');
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  poweredByHeader: false,
+  async headers() {
+    return [
+      {
+        source: '/:path*',
+        headers: [
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+          { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+          {
+            key: 'Permissions-Policy',
+            value:
+              'geolocation=(self), camera=(), microphone=(), payment=(), usb=()',
+          },
+          {
+            key: 'Content-Security-Policy-Report-Only',
+            value: contentSecurityPolicy,
+          },
+        ],
+      },
+    ];
+  },
   // 非本番ビルドでは解析 SDK の import 自体を除外する。
   compiler: {
     defineServer: { 'process.env.VERCEL_ENV': process.env.VERCEL_ENV ?? '' },
@@ -12,7 +49,7 @@ const nextConfig = {
     remotePatterns: [
       {
         protocol: 'https',
-        hostname: 'sszpjlziqoogvouruaee.supabase.co',
+        hostname: supabaseHostname,
         port: '',
         pathname: '/storage/v1/object/**',
       },
