@@ -1,8 +1,9 @@
 import '@/styles/workThreeDGlobal.css';
 
-import { cache } from 'react';
-import { redirect } from 'next/navigation';
+import { cache, Suspense } from 'react';
+import { notFound } from 'next/navigation';
 
+import PageLoading from '@/components/common/PageLoading';
 import WorkThreeDClient from '@/components/works/workThreeD/WorkThreeDClient';
 import { portfolioDetail } from '@/services/portfolio';
 import { workMetadata } from '@/services/workMetadata';
@@ -29,11 +30,13 @@ export async function generateMetadata({ params }: Props) {
 }
 
 export default async function WorkPage({ params }: Props) {
+  // loading.tsx の外で存在を確かめ、配信開始前に 404 を確定する。
   const content = await getWork((await params).slug);
-  /** 存在しない slug の場合は works にリダイレクト */
-  if (!content) {
-    redirect('/works');
-  }
+  if (!content) notFound();
 
-  return <WorkThreeDClient content={content} />;
+  return (
+    <Suspense fallback={<PageLoading />}>
+      <WorkThreeDClient content={content} />
+    </Suspense>
+  );
 }
