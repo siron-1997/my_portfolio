@@ -353,6 +353,10 @@ export function start(
       let lastChapter = -1;
       let lastSeek = input.seek;
 
+      // The linear refraction pass needs different programs from the screen.
+      // Queue the layers first, then the housing, one part per frame. Keep
+      // drawing normally, even if the user seeks ahead during the intro.
+      const warmup = [backdrop, filter, ...body.children, halo, floor];
       const draw = (now: number) => {
         frame = requestAnimationFrame(draw);
         const w = canvas.clientWidth;
@@ -362,6 +366,15 @@ export function start(
         last = now;
         const rect = root.getBoundingClientRect();
         if (rect.bottom <= 0 || rect.top >= h) return;
+        if (scroll >= 0 && warmup.length) {
+          const previous = renderer.getRenderTarget();
+          renderer.setRenderTarget(target);
+          try {
+            renderer.compile(warmup.shift()!, camera, scene);
+          } finally {
+            renderer.setRenderTarget(previous);
+          }
+        }
         const footer = footerOffset(root, h, rect.bottom);
         const goal = T.MathUtils.clamp(
           (-rect.top / (rect.height - h)) * LENGTH,
@@ -429,7 +442,7 @@ export function start(
         ].join();
         if (state === old) return;
         old = state;
-        progress(root, chapters, chapter, t);
+        progress(input, chapters, chapter, t);
 
         for (const { el, from, to } of copies) {
           const a = pulse(t, from - 0.07, from, to, to + 0.07);
@@ -621,7 +634,6 @@ export function start(
         ) {
           renderer.setPixelRatio(ratio);
           renderer.setSize(w, h, false);
-          target.setSize(canvas.width, canvas.height);
         }
         const layersVisible = t > 5.6 && t < 8.05;
         const refract = layersVisible
@@ -630,6 +642,8 @@ export function start(
             ? 1 - span(flash, 0.35, 0.96)
             : 0;
         if (refract) {
+          // Keep the warmup target at 1×1 until the first actual capture.
+          target.setSize(canvas.width, canvas.height);
           finish.capture(true);
           renderer.setRenderTarget(target);
           renderer.render(scene, camera);

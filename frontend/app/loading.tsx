@@ -39,7 +39,7 @@ export default function LoadingPage() {
       <Loading
         title={titles[path] ?? 'Home'}
         message="Loading..."
-        background={heading ? 'black' : 'purple'}
+        background={path === '/' ? 'monochrome' : heading ? 'black' : 'purple'}
         heading={heading}
       />
     </div>

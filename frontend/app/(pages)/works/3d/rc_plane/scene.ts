@@ -371,7 +371,7 @@ export function start(
         ].join();
         if (state === old) return;
         old = state;
-        progress(root, chapters, chapter, t);
+        progress(input, chapters, chapter, t);
 
         /** 灯りだけの暗闇から始まり、光の帯が機体をなでて題名が出る */
         const awake = span(intro, 0.1, 0.7);

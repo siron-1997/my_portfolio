@@ -5,7 +5,8 @@ import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 
 const host = '127.0.0.1';
-const site = 'http://127.0.0.1:17832';
+const port = process.env.PREVIEW_PORT || '17832';
+const site = 'http://127.0.0.1:' + port;
 const bucket = '/portfolio-works/rc_plane.';
 const category = { id: 1, key: '3d', name: '3D' };
 const plane = {
@@ -89,7 +90,7 @@ server.listen(0, host, () => {
   const next = createRequire(import.meta.url).resolve('next/dist/bin/next');
   const child = spawn(
     process.execPath,
-    [next, 'dev', '--webpack', '-H', host, '-p', '17832'],
+    [next, 'dev', '--webpack', '-H', host, '-p', port],
     {
       stdio: 'inherit',
       env: {

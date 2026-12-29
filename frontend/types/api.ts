@@ -268,8 +268,9 @@ export type WorkDetail = {
 /** Home で使用する天候。API 未設定時の開発用プレビューにも使用する。 */
 export type SceneWeather = Pick<
   OpenWeatherCurrentData,
-  'weather' | 'clouds' | 'rain'
+  'weather' | 'clouds' | 'rain' | 'snow'
 > & {
   main: Pick<OpenWeatherCurrentData['main'], 'humidity'>;
-  wind?: Pick<OpenWeatherCurrentData['wind'], 'speed'>;
+  wind?: { speed: number; deg?: number };
+  timezone?: number;
 };

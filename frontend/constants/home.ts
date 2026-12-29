@@ -535,6 +535,7 @@ export const HOME_WORLD_DEBUG_WEATHER_DESCRIPTION_LABELS: Record<
   'scattered clouds': 'まばらな雲',
   'broken clouds': '多い雲',
   'overcast clouds': '厚い曇り',
+  snow: '雪',
   mist: '薄霧',
   fog: '濃霧',
   'light intensity drizzle': '弱い霧雨',
@@ -561,6 +562,7 @@ export const HOME_WORLD_DEBUG_WEATHER_CONFIGS: Record<
   'scattered clouds': { main: 'Clouds', cloudsAll: 37, humidity: 50 },
   'broken clouds': { main: 'Clouds', cloudsAll: 67, humidity: 60 },
   'overcast clouds': { main: 'Clouds', cloudsAll: 100, humidity: 70 },
+  snow: { main: 'Snow', cloudsAll: 100, humidity: 95 },
   mist: { main: 'Mist', cloudsAll: 90, humidity: 92 },
   fog: { main: 'Fog', cloudsAll: 100, humidity: 96 },
   'light intensity drizzle': {
@@ -964,12 +966,12 @@ export const HOME_WORLD_DEBUG_LIGHTNING_CONTROLS = {
 /** Home World デバッグ用：雨（Canvas）コントロール */
 export const HOME_WORLD_DEBUG_RAIN_CONTROLS = {
   visible: { value: false, label: '雨表示' },
-  rainAmount: { value: 0, min: 0, max: 1000, step: 1, label: '雨粒の数' },
-  lineWidth: { value: 2.5, min: 0.5, max: 8, step: 0.5, label: '線の太さ' },
-  length: { value: 1.2, min: 0.1, max: 5, step: 0.1, label: '長さ係数' },
-  xSpeed: { value: 2, min: 0, max: 10, step: 0.1, label: '水平速度' },
-  ySpeed: { value: 20, min: 1, max: 60, step: 1, label: '垂直速度' },
-  opacity: { value: 0.25, min: 0, max: 1, step: 0.01, label: '透明度' },
+  rainAmount: { value: 0, min: 0, max: 3000, step: 1, label: '雨粒の数' },
+  lineWidth: { value: 1, min: 0.25, max: 3, step: 0.05, label: '太さ（倍）' },
+  length: { value: 1, min: 0.1, max: 3, step: 0.1, label: '長さ（倍）' },
+  xSpeed: { value: 0, min: -12, max: 12, step: 0.5, label: '横風補正（m/s）' },
+  ySpeed: { value: 1, min: 0.1, max: 3, step: 0.1, label: '落下速度（倍）' },
+  opacity: { value: 0.38, min: 0, max: 1, step: 0.01, label: '不透明度' },
 };
 
 /**
@@ -1259,13 +1261,13 @@ export const HOME_WORLD_MODELS_OFFSET_Y_DEFAULT = -0.5;
  * ============================================ */
 
 /** カメラの FOV（視野角） */
-export const HOME_WORLD_CAMERA_FOV = 45;
+export const HOME_WORLD_CAMERA_FOV = 42;
 
 /** カメラのニアクリップ */
-export const HOME_WORLD_CAMERA_NEAR = 0.01;
+export const HOME_WORLD_CAMERA_NEAR = 0.1;
 
 /** カメラのファークリップ */
-export const HOME_WORLD_CAMERA_FAR = 1000;
+export const HOME_WORLD_CAMERA_FAR = 1600;
 
 /** 天気情報の再取得間隔（ミリ秒） */
 export const HOME_WORLD_WEATHER_FETCH_INTERVAL_MS = 60 * 60 * 1000;

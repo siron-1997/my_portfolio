@@ -167,6 +167,16 @@
 .loading[data-background='purple'] {
   --ring-color: #00ffff;
 }
+.loading[data-background='monochrome'] {
+  --ring-color: #fff;
+}
+.loading[data-background='monochrome'] .content {
+  filter: grayscale(1);
+}
+body:has(.loading[data-background='monochrome']) > :is(header, footer) {
+  background: #05070b;
+  --navigation: #fff;
+}
 .loading[data-background='purple']::before {
   background: radial-gradient(
     circle,

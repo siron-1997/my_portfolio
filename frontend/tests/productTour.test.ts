@@ -1,9 +1,11 @@
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 
 import {
   chapterStops,
   nearest,
   nextStop,
+  progress,
+  type TourInput,
 } from '../app/(pages)/works/3d/_tour/tour';
 import * as ar from '../app/(pages)/works/3d/ar400/timeline';
 import * as rc from '../app/(pages)/works/3d/rc_plane/timeline';
@@ -12,6 +14,31 @@ for (const [name, timeline] of [
   ['AR400', ar],
   ['RC Plane 2', rc],
 ] as const) {
+  test(
+    name +
+      ' keeps the restored position and only updates the bar when it moves',
+    () => {
+      const input: TourInput = {
+        buttons: [],
+        seek: 0,
+        track: null,
+        played: '0%',
+      };
+      const { chapters } = timeline;
+      progress(input, chapters, 4, chapters[4]);
+      expect(input.played).toBe('50.00%');
+      const setProperty = vi.fn();
+      input.track = { style: { setProperty } } as unknown as HTMLDivElement;
+      progress(input, chapters, 7, timeline.LENGTH);
+      progress(input, chapters, 7, timeline.LENGTH);
+      progress(input, chapters, 1, (chapters[1] + chapters[2]) / 2);
+      expect(setProperty.mock.calls).toEqual([
+        ['--played', '100.00%'],
+        ['--played', '18.75%'],
+      ]);
+    },
+  );
+
   test(name + ' has a usable stop inside each of its eight scenes', () => {
     const { chapters, stops, holds, LENGTH } = timeline;
     expect(chapters).toHaveLength(8);

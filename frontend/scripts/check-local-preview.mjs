@@ -1,20 +1,27 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 
-const base = 'http://127.0.0.1:17832';
+const base = 'http://127.0.0.1:' + (process.env.PREVIEW_PORT || '17832');
 const browser = await chromium.launch({
   executablePath: process.env.CHROME_PATH || undefined,
   args: ['--enable-unsafe-swiftshader'],
 });
 
 try {
-  for (const [width, reducedMotion, manual] of [
-    [390, 'no-preference', true],
-    [1280, 'reduce', true],
-    [1280, 'no-preference', false],
+  for (const [width, height, reducedMotion] of [
+    ...(process.env.DESKTOP_ONLY
+      ? []
+      : [
+          [390, 844, 'no-preference'],
+          [568, 320, 'no-preference'],
+        ]),
+    [1280, 780, 'reduce'],
+    [1280, 780, 'no-preference'],
   ]) {
     const page = await browser.newPage({
-      viewport: { width, height: 780 },
+      viewport: { width, height },
+      isMobile: width < 768,
+      hasTouch: width < 768,
       reducedMotion,
     });
     try {
@@ -29,27 +36,31 @@ try {
           ? route.continue()
           : route.abort(),
       );
+      await page.route('**/api/getCurrentWeather', (route) =>
+        route.fulfill({ status: 204 }),
+      );
       const response = await page.goto(base);
       assert.equal(response.status(), 200);
-      const button = page.getByRole('button', { name: '空を3Dで体験する' });
-      if (manual) {
-        await button.waitFor();
-        await page
-          .getByRole('heading', { name: 'Symphony', level: 1 })
-          .waitFor();
-        assert.equal(await page.locator('canvas').count(), 0);
-        await button.focus();
-        await page.keyboard.press('Enter');
-        await page.waitForFunction(
-          () => document.activeElement?.id === 'portal-title',
-        );
-      }
-      await page.locator('canvas').first().waitFor();
+      await page.getByRole('heading', { name: 'Symphony', level: 1 }).waitFor();
+      // 画面を操作する前に、雨のレイヤーとは別の3Dシーンが起動すること。
+      await page.locator('canvas[data-passage]').waitFor();
       await page
         .locator('[aria-label="風景を読み込んでいます"]')
         .waitFor({ state: 'detached' });
-      assert.equal((await page.locator('canvas').count()) > 0, true);
-      assert.equal(await button.count(), 0);
+      assert.equal(
+        await page.getByRole('button', { name: '空を3Dで体験する' }).count(),
+        0,
+      );
+      if (width > height && height <= 540) {
+        await page.evaluate(() => document.fonts.ready);
+        const fits = await page.locator('#portal-title').evaluate((title) => {
+          const role = title.previousElementSibling.getBoundingClientRect();
+          const lead = title.nextElementSibling.getBoundingClientRect();
+          const heading = title.getBoundingClientRect();
+          return role.right <= heading.left && heading.right <= lead.left;
+        });
+        assert.ok(fits, '横向きで肩書き・タイトル・紹介文が重なっています');
+      }
       const skip = page.locator('a[href="#works-title"]');
       await skip.focus();
       await page.keyboard.press('Enter');
@@ -63,7 +74,7 @@ try {
         true,
       );
       assert.deepEqual(errors, []);
-      console.info('Home OK', width, reducedMotion, manual ? '手動' : '自動');
+      console.info('Home OK', width, height, reducedMotion, '自動');
     } finally {
       await page.close();
     }

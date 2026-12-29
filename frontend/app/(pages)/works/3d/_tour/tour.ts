@@ -1,4 +1,9 @@
-export type TourInput = { buttons: boolean[]; seek: number };
+export type TourInput = {
+  buttons: boolean[];
+  seek: number;
+  track: HTMLDivElement | null;
+  played: string;
+};
 export type Start = (
   root: HTMLDivElement,
   canvas: HTMLCanvasElement,
@@ -26,7 +31,7 @@ export function chapterStops(chapters: number[], stops: number[]) {
 
 // スクロールバーは章の長さに関わらず8区間。Reactの再描画をフレームごとに行わない。
 export function progress(
-  root: HTMLElement,
+  input: TourInput,
   chapters: number[],
   chapter: number,
   t: number,
@@ -35,10 +40,11 @@ export function progress(
   const portion = end
     ? Math.max(0, (t - chapters[chapter]) / (end - chapters[chapter]))
     : 1;
-  root.style.setProperty(
-    '--played',
-    (((chapter + portion) * 100) / chapters.length).toFixed(2) + '%',
-  );
+  const played =
+    (((chapter + portion) * 100) / chapters.length).toFixed(2) + '%';
+  if (input.played === played) return;
+  input.played = played;
+  input.track?.style.setProperty('--played', played);
 }
 
 // 画面下にフッターが現れる量も、操作パネルとカメラの余白に含める。

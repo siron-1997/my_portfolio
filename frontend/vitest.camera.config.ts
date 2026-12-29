@@ -9,6 +9,7 @@ export default defineConfig({
       'tests/revalidate.test.ts',
       'tests/performance.test.ts',
       'tests/camera.test.ts',
+      'tests/passage.test.ts',
       'tests/model.test.ts',
       'tests/river.test.ts',
       'tests/terrain.test.ts',

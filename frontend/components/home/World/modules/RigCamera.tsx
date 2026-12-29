@@ -1,436 +1,262 @@
 'use client';
 
-import React, {
-  type JSX,
-  type RefObject,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-} from 'react';
+import { useLayoutEffect, useMemo, useRef } from 'react';
 
-import { CameraShake } from '@react-three/drei';
-import { useThree } from '@react-three/fiber';
-import { Group, MathUtils, Mesh, Vector3 } from 'three';
-
-import { rigCameraAnimation } from '@/animations/home';
+import { useGLTF } from '@react-three/drei';
+import { useFrame, useThree } from '@react-three/fiber';
 import {
-  buttonGroup,
-  useControls,
-  type useCreateStore,
-} from '@/components/home/World/debug';
-import { BREAK_POINTS, IS_DEV } from '@/constants/common';
-import {
-  HOME_WORLD_CAMERA_SHAKE_MAX_PITCH,
-  HOME_WORLD_CAMERA_SHAKE_MAX_ROLL,
-  HOME_WORLD_CAMERA_SHAKE_MAX_YAW,
-  HOME_WORLD_CAMERA_SHAKE_PITCH_FREQUENCY,
-  HOME_WORLD_CAMERA_SHAKE_YAW_FREQUENCY,
-  HOME_WORLD_DEBUG_RIG_CAMERA_CONTROLS,
-  HOME_WORLD_DOOR_ANIM_END_DEFAULT,
-  HOME_WORLD_DOOR_ANIM_END_XS,
-  HOME_WORLD_DOOR_ANIM_START_DEFAULT,
-  HOME_WORLD_DOOR_ANIM_START_XS,
-  HOME_WORLD_MODELS_OFFSET_Y_2XL,
-  HOME_WORLD_MODELS_OFFSET_Y_DEFAULT,
-  HOME_WORLD_MODELS_OFFSET_Y_LG,
-  HOME_WORLD_MODELS_OFFSET_Y_SM,
-  HOME_WORLD_MODELS_OFFSET_Y_XL,
-  HOME_WORLD_MODELS_OFFSET_Y_XS_SIDE,
-  HOME_WORLD_MODELS_OFFSET_Y_XS_WRAP,
-  HOME_WORLD_RIG_CAMERA_POSITIONS,
-  HOME_WORLD_RIG_CAMERA_START,
-  HOME_WORLD_SCENE_NAME_CAMERA_CONTAINER,
-  HOME_WORLD_SCENE_NAME_DOOR_CONTAINER,
-  HOME_WORLD_SCENE_NAME_MODELS,
-  HOME_WORLD_SCENE_NAME_ROOM,
-} from '@/constants/home';
-import { useWindowSize } from '@/hooks';
-import { setTerrainHeight } from '@/utils/world/terrain';
+  type Group,
+  InstancedMesh,
+  MathUtils,
+  Mesh,
+  PerspectiveCamera,
+  type PointLight,
+  Vector3,
+} from 'three';
 
-/**
- * RigCameraConfig から { start, end, mid } の Vector3 セットを生成するヘルパー。
- * 共通開始点 HOME_WORLD_RIG_CAMERA_START を使い、終点は endY から構築する。
- */
-const toVectorPath = (config: { endY: number; mid: Vector3 }) => ({
-  start: HOME_WORLD_RIG_CAMERA_START.clone(),
-  end: new Vector3(0, config.endY, -0.5),
-  mid: config.mid.clone(),
-});
+import type { useCreateStore } from '@/components/home/World/debug';
+import { passageMaterials } from '@/components/home/World/passageMaterials';
+import { useLightningControls } from '@/components/home/World/useLightningControls';
+import { IS_DEV } from '@/constants/common';
+import type { Climate } from '@/utils/world/climate';
+import {
+  advanceLightning,
+  lightningDefaults,
+  lightningState,
+} from '@/utils/world/lightning';
+import { END, samplePassage, throughDoor } from '@/utils/world/passage';
 
 type Props = {
-  /** portal セクション要素の参照 Ref */
-  portalRef: RefObject<HTMLDivElement | null>;
-
-  /** ドアグループへの Ref */
-  doorRef: React.RefObject<Group | null>;
-
-  /** Leva ストア */
+  climate: Climate;
+  cloudSpeed: number;
   levaStore: ReturnType<typeof useCreateStore>;
-
-  /** カメラが扉を通過した際の屋内状態変化コールバック */
-  onCameraSettledChange: (settled: boolean) => void;
-  onInsideRoomChange: (isInside: boolean) => void;
+  reduced: boolean;
+  onInsideRoomChange: (inside: boolean) => void;
 };
 
-const RigCamera = React.memo(
-  ({
-    portalRef,
-    doorRef,
+function prepare(source: Group, climate: Climate, reduced: boolean) {
+  const root = source.clone(true);
+  const find = (name: string) => root.getObjectByName(name)!;
+  const hinge = find('Hinge'),
+    aperture = find('Aperture'),
+    sun = find('Sun');
+  const doorway = {
+    topColor: aperture.userData.topColor,
+    bottomColor: aperture.userData.bottomColor,
+  };
+  const { materials, shared, p, sky } = passageMaterials(
+    sun.userData.palettes,
+    find('DoorLight') as PointLight,
+    climate,
+    doorway,
+  );
+  root.traverse((node) => {
+    if (node instanceof Mesh)
+      node.material = materials[node.material.name as keyof typeof materials];
+  });
+  const clouds = find('Clouds');
+  clouds.visible = climate.cover > 0;
+  clouds.frustumCulled = false;
+  clouds.renderOrder = 1;
+  const night = climate.palette === 'night';
+  find('Stars').visible = night && !climate.thick;
+  sun.visible = p.size > 0 && !(climate.thick && climate.cover >= 0.9);
+  sun.position.x = p.east;
+  sun.position.y = p.elevation;
+  sun.scale.setScalar(p.size);
+  const flakes = find('Flurry'),
+    foliage = find('Foliage');
+  flakes.renderOrder = foliage.renderOrder = 2;
+  flakes.frustumCulled = foliage.frustumCulled = false;
+  flakes.visible = !reduced && climate.snow;
+  foliage.visible =
+    !reduced &&
+    !climate.thick &&
+    (climate.season === 'spring' ||
+      climate.season === 'autumn' ||
+      (climate.season === 'summer' && night));
+  const planeZ = aperture.getWorldPosition(new Vector3()).z;
+  return {
+    root,
+    hinge,
+    aperture,
+    sun,
+    shared,
+    sky,
+    doorway,
+    planeZ,
+    dispose() {
+      Object.values(materials).forEach((m) => m.dispose());
+      root.traverse((node) => {
+        if (node instanceof InstancedMesh) node.dispose();
+      });
+    },
+  };
+}
+
+export default function RigCamera({
+  climate,
+  cloudSpeed,
+  levaStore,
+  reduced,
+  onInsideRoomChange,
+}: Props) {
+  const { scene: source } = useGLTF(
+    '/models/gltf/Home_Passage.glb',
+    false,
+    false,
+  );
+  const stage = useMemo(
+    () => prepare(source, climate, reduced),
+    [source, climate, reduced],
+  );
+  const { gl, scene, camera, size, invalidate } = useThree();
+  const progress = useRef({
+    value: 0,
+    target: 0,
+    last: -1,
+    inside: false,
+    seconds: 0,
+    drift: 0,
+    lightning: lightningState(),
+  });
+  const lightning = useLightningControls(
     levaStore,
-    onCameraSettledChange,
-    onInsideRoomChange,
-  }: Props): JSX.Element => {
-    /** カメラリグ格納グループの参照 Ref */
-    const ref = useRef<Group | null>(null);
-
-    /** ウィンドウサイズを取得 */
-    const { width, height } = useWindowSize();
-
-    /** シーンの参照 */
-    const scene = useThree((state) => state.scene);
-
-    /** カメラの参照 */
-    const camera = useThree((state) => state.camera);
-    const shadowMap = useThree((state) => state.gl.shadowMap);
-    const invalidate = useThree((state) => state.invalidate);
-
-    /**
-     * 現在のブレークポイントに対応するカメラ始終点・モデル Y・ドアアニメーション設定。
-     * ウィンドウサイズ変化のたびに再計算する。
-     */
-    const currentBpConfig = useMemo(() => {
-      /** ウィンドウ幅に応じてドアアニメーションの開始位置を決定 */
-      const doorStart =
-        width > BREAK_POINTS.XS
-          ? HOME_WORLD_DOOR_ANIM_START_DEFAULT
-          : HOME_WORLD_DOOR_ANIM_START_XS;
-
-      /** ウィンドウ幅に応じてドアアニメーションの終了位置を決定 */
-      const doorEnd =
-        width > BREAK_POINTS.XS
-          ? HOME_WORLD_DOOR_ANIM_END_DEFAULT
-          : HOME_WORLD_DOOR_ANIM_END_XS;
-
-      switch (true) {
-        case width >= BREAK_POINTS['2XL']:
-          return {
-            ...toVectorPath(HOME_WORLD_RIG_CAMERA_POSITIONS.xxl),
-            modelsOffsetY: HOME_WORLD_MODELS_OFFSET_Y_2XL,
-            doorStart,
-            doorEnd,
-          };
-        case width >= BREAK_POINTS.XL:
-          return {
-            ...toVectorPath(HOME_WORLD_RIG_CAMERA_POSITIONS.xl),
-            modelsOffsetY: HOME_WORLD_MODELS_OFFSET_Y_XL,
-            doorStart,
-            doorEnd,
-          };
-        case width >= BREAK_POINTS.LG:
-          return {
-            ...toVectorPath(HOME_WORLD_RIG_CAMERA_POSITIONS.lg),
-            modelsOffsetY: HOME_WORLD_MODELS_OFFSET_Y_LG,
-            doorStart,
-            doorEnd,
-          };
-        case width >= BREAK_POINTS.SM:
-          return {
-            ...toVectorPath(HOME_WORLD_RIG_CAMERA_POSITIONS.tb),
-            modelsOffsetY: HOME_WORLD_MODELS_OFFSET_Y_SM,
-            doorStart,
-            doorEnd,
-          };
-        case width >= BREAK_POINTS.XS:
-          if (width < height) {
-            return {
-              ...toVectorPath(HOME_WORLD_RIG_CAMERA_POSITIONS.sm.wrap),
-              modelsOffsetY: HOME_WORLD_MODELS_OFFSET_Y_XS_WRAP,
-              doorStart,
-              doorEnd,
-            };
-          }
-          return {
-            ...toVectorPath(HOME_WORLD_RIG_CAMERA_POSITIONS.sm.side),
-            modelsOffsetY: HOME_WORLD_MODELS_OFFSET_Y_XS_SIDE,
-            doorStart,
-            doorEnd,
-          };
-        default:
-          return {
-            ...toVectorPath(HOME_WORLD_RIG_CAMERA_POSITIONS.xs),
-            modelsOffsetY: HOME_WORLD_MODELS_OFFSET_Y_DEFAULT,
-            doorStart,
-            doorEnd,
-          };
+    () => {
+      if (!document.hidden && !progress.current.inside) {
+        progress.current.lightning.requested = true;
       }
-    }, [width, height]);
-
-    /** デバッグ用カメラ・ドアコントロール（開発環境のみ Leva パネルに表示） */
-    const {
-      debugStartX,
-      debugStartY,
-      debugStartZ,
-      debugEndX,
-      debugEndY,
-      debugEndZ,
-      debugMidX,
-      debugMidY,
-      debugMidZ,
-      debugModelsOffsetY,
-      debugDoorStart,
-      debugDoorEnd,
-      debugRainHideThreshold,
-    } = useControls(
-      'カメラ',
-      {
-        debugStartX: {
-          ...HOME_WORLD_DEBUG_RIG_CAMERA_CONTROLS.startX,
-          value: currentBpConfig.start.x,
-        },
-        debugStartY: {
-          ...HOME_WORLD_DEBUG_RIG_CAMERA_CONTROLS.startY,
-          value: currentBpConfig.start.y,
-        },
-        debugStartZ: {
-          ...HOME_WORLD_DEBUG_RIG_CAMERA_CONTROLS.startZ,
-          value: currentBpConfig.start.z,
-        },
-        debugEndX: {
-          ...HOME_WORLD_DEBUG_RIG_CAMERA_CONTROLS.endX,
-          value: currentBpConfig.end.x,
-        },
-        debugEndY: {
-          ...HOME_WORLD_DEBUG_RIG_CAMERA_CONTROLS.endY,
-          value: currentBpConfig.end.y,
-        },
-        debugEndZ: {
-          ...HOME_WORLD_DEBUG_RIG_CAMERA_CONTROLS.endZ,
-          value: currentBpConfig.end.z,
-        },
-        debugMidX: {
-          ...HOME_WORLD_DEBUG_RIG_CAMERA_CONTROLS.midX,
-          value: currentBpConfig.mid.x,
-        },
-        debugMidY: {
-          ...HOME_WORLD_DEBUG_RIG_CAMERA_CONTROLS.midY,
-          value: currentBpConfig.mid.y,
-        },
-        debugMidZ: {
-          ...HOME_WORLD_DEBUG_RIG_CAMERA_CONTROLS.midZ,
-          value: currentBpConfig.mid.z,
-        },
-        debugModelsOffsetY: {
-          ...HOME_WORLD_DEBUG_RIG_CAMERA_CONTROLS.modelsOffsetY,
-          value: currentBpConfig.modelsOffsetY,
-        },
-        debugDoorStart: {
-          ...HOME_WORLD_DEBUG_RIG_CAMERA_CONTROLS.doorStart,
-          value: currentBpConfig.doorStart,
-        },
-        debugDoorEnd: {
-          ...HOME_WORLD_DEBUG_RIG_CAMERA_CONTROLS.doorEnd,
-          value: currentBpConfig.doorEnd,
-        },
-        debugRainHideThreshold: {
-          ...HOME_WORLD_DEBUG_RIG_CAMERA_CONTROLS.rainHideThreshold,
-        },
-        _cameraReset: buttonGroup({
-          リセット: () =>
-            levaStore?.set(
-              {
-                'カメラ.debugStartX': currentBpConfig.start.x,
-                'カメラ.debugStartY': currentBpConfig.start.y,
-                'カメラ.debugStartZ': currentBpConfig.start.z,
-                'カメラ.debugEndX': currentBpConfig.end.x,
-                'カメラ.debugEndY': currentBpConfig.end.y,
-                'カメラ.debugEndZ': currentBpConfig.end.z,
-                'カメラ.debugMidX': currentBpConfig.mid.x,
-                'カメラ.debugMidY': currentBpConfig.mid.y,
-                'カメラ.debugMidZ': currentBpConfig.mid.z,
-                'カメラ.debugModelsOffsetY': currentBpConfig.modelsOffsetY,
-                'カメラ.debugDoorStart': currentBpConfig.doorStart,
-                'カメラ.debugDoorEnd': currentBpConfig.doorEnd,
-                'カメラ.debugRainHideThreshold':
-                  HOME_WORLD_DEBUG_RIG_CAMERA_CONTROLS.rainHideThreshold.value,
-              },
-              false,
-            ),
-        }),
-      },
-      { collapsed: true },
-      { store: levaStore },
+    },
+    () => {
+      progress.current.lightning = lightningState();
+    },
+  );
+  const currentStage = useRef(stage);
+  useLayoutEffect(() => {
+    currentStage.current = stage;
+    return () => stage.dispose();
+  }, [stage]);
+  useLayoutEffect(() => {
+    // The opening is hidden until the hinge moves. Prepare its gradient
+    // with the other shaders instead of linking it during the first scroll.
+    gl.compile(stage.aperture, camera, scene);
+  }, [stage.aperture, gl, camera, scene]);
+  useLayoutEffect(() => {
+    const state = progress.current;
+    function scroll() {
+      const offset = window.scrollY / window.innerHeight;
+      state.target = MathUtils.clamp(offset, 0, END);
+      // Move the gradient out with the incoming Works section, even once
+      // the camera has stopped rendering. Reverse scroll uses the same path.
+      const shift = MathUtils.clamp((offset - END) / 0.86, 0, 1);
+      gl.domElement.style.setProperty(
+        '--room-y',
+        -shift * window.innerHeight + 'px',
+      );
+      if (state.target !== state.value) invalidate();
+    }
+    function restore() {
+      scroll();
+      state.value = state.target;
+      state.last = -1;
+      invalidate();
+    }
+    // The WebGL canvas is composited independently in Chrome. Keep the sky
+    // on its backing layer so palette switches always repaint the gradient.
+    gl.domElement.parentElement?.style.setProperty(
+      'background-image',
+      stage.sky,
     );
-
-    useEffect(() => {
-      if (!IS_DEV) return;
-
-      /** ドアの回転角を取得して雨表示状態を更新 */
-      const raf = requestAnimationFrame(() => {
-        if (!doorRef.current) return;
-
-        /** ドアコンテナを取得 */
-        const door = doorRef.current.children.find(
-          (c) =>
-            c instanceof Group &&
-            c.name === HOME_WORLD_SCENE_NAME_DOOR_CONTAINER,
-        );
-
-        if (!(door instanceof Group)) return;
-
-        /** 雨表示状態を更新 */
-        onInsideRoomChange(
-          door.rotation.y >= MathUtils.degToRad(debugRainHideThreshold),
-        );
-      });
-
-      return () => {
-        cancelAnimationFrame(raf);
-      };
-    }, [debugRainHideThreshold, doorRef, onInsideRoomChange]);
-
-    /** ブレークポイント変更時にスライダーを当該 BP のデフォルト値にリセットする（開発環境のみ） */
-    useEffect(() => {
-      if (!IS_DEV) return;
-      levaStore?.set(
-        {
-          'カメラ.debugStartX': currentBpConfig.start.x,
-          'カメラ.debugStartY': currentBpConfig.start.y,
-          'カメラ.debugStartZ': currentBpConfig.start.z,
-          'カメラ.debugEndX': currentBpConfig.end.x,
-          'カメラ.debugEndY': currentBpConfig.end.y,
-          'カメラ.debugEndZ': currentBpConfig.end.z,
-          'カメラ.debugMidX': currentBpConfig.mid.x,
-          'カメラ.debugMidY': currentBpConfig.mid.y,
-          'カメラ.debugMidZ': currentBpConfig.mid.z,
-          'カメラ.debugModelsOffsetY': currentBpConfig.modelsOffsetY,
-          'カメラ.debugDoorStart': currentBpConfig.doorStart,
-          'カメラ.debugDoorEnd': currentBpConfig.doorEnd,
-        },
-        false,
-      );
-    }, [currentBpConfig, levaStore]);
-
-    /**
-     * アニメーションに使用する実効設定値。
-     * 開発環境では Leva スライダーの値を優先し、本番環境ではブレークポイント設定値を使用する。
-     */
-    const animConfig = useMemo(
-      () => ({
-        startPos: IS_DEV
-          ? new Vector3(debugStartX, debugStartY, debugStartZ)
-          : currentBpConfig.start.clone(),
-        endPos: IS_DEV
-          ? new Vector3(debugEndX, debugEndY, debugEndZ)
-          : currentBpConfig.end.clone(),
-        midPos: IS_DEV
-          ? new Vector3(debugMidX, debugMidY, debugMidZ)
-          : currentBpConfig.mid,
-        modelsY: IS_DEV ? debugModelsOffsetY : currentBpConfig.modelsOffsetY,
-        doorStart: IS_DEV ? debugDoorStart : currentBpConfig.doorStart,
-        doorEnd: IS_DEV ? debugDoorEnd : currentBpConfig.doorEnd,
-        rainThreshold: IS_DEV
-          ? debugRainHideThreshold
-          : HOME_WORLD_DEBUG_RIG_CAMERA_CONTROLS.rainHideThreshold.value,
-      }),
-      [
-        currentBpConfig,
-        debugStartX,
-        debugStartY,
-        debugStartZ,
-        debugEndX,
-        debugEndY,
-        debugEndZ,
-        debugMidX,
-        debugMidY,
-        debugMidZ,
-        debugModelsOffsetY,
-        debugDoorStart,
-        debugDoorEnd,
-        debugRainHideThreshold,
-      ],
+    gl.domElement.setAttribute('data-passage', '');
+    gl.domElement.style.setProperty('--room-top', '#' + stage.doorway.topColor);
+    gl.domElement.style.setProperty(
+      '--room-bottom',
+      '#' + stage.doorway.bottomColor,
     );
+    gl.domElement.parentElement?.style.removeProperty('--flash');
+    restore();
+    window.addEventListener('scroll', scroll, { passive: true });
+    window.addEventListener('pageshow', restore);
+    return () => {
+      window.removeEventListener('scroll', scroll);
+      window.removeEventListener('pageshow', restore);
+    };
+  }, [invalidate, gl, stage, size.width, size.height]);
 
-    useLayoutEffect(() => {
-      if (!width || !height || !portalRef.current || !doorRef.current) return;
-
-      /** シーン内のモデルグループを取得 */
-      const models = scene.children.find(
-        (c) => c instanceof Group && c.name === HOME_WORLD_SCENE_NAME_MODELS,
+  useFrame(({ camera }, delta) => {
+    if (!(camera instanceof PerspectiveCamera)) return;
+    const stage = currentStage.current;
+    const state = progress.current;
+    stage.shared.pixelWidth.value = gl.domElement.width;
+    if (state.last !== state.target) {
+      const next =
+        reduced || Math.abs(state.target - state.value) > 0.65
+          ? state.target
+          : MathUtils.damp(state.value, state.target, 21, delta);
+      state.last = state.value =
+        Math.abs(next - state.target) < 0.0001 ? state.target : next;
+      const keys =
+        stage.hinge.userData[
+          size.width < size.height ? 'Portrait' : 'Landscape'
+        ];
+      const pose = samplePassage(keys, state.value);
+      camera.position.set(1, pose.y, pose.z);
+      camera.fov = pose.fov;
+      camera.setViewOffset(
+        size.width,
+        size.height,
+        0,
+        -pose.shift * size.height,
+        size.width,
+        size.height,
       );
-
-      /** 扉コンテナを取得 */
-      const door = doorRef.current.children.find(
-        (c) =>
-          c instanceof Group && c.name === HOME_WORLD_SCENE_NAME_DOOR_CONTAINER,
-      );
-
-      /** 部屋を取得 */
-      const room = doorRef.current.children.find(
-        (c) => c instanceof Mesh && c.name === HOME_WORLD_SCENE_NAME_ROOM,
-      );
-
-      if (
-        !(models instanceof Group) ||
-        !(door instanceof Group) ||
-        !(room instanceof Mesh)
-      ) {
-        return;
+      const inside = throughDoor(pose, camera.aspect, stage.planeZ);
+      stage.root.visible = !inside;
+      gl.domElement.toggleAttribute('data-through', inside);
+      if (inside !== state.inside) {
+        state.inside = inside;
+        onInsideRoomChange(inside);
       }
-
-      /** カメラの位置を設定 */
-      camera.position.copy(animConfig.startPos);
-      setTerrainHeight(models, animConfig.modelsY, shadowMap, invalidate);
-
-      /** カメラリグ格納グループのアニメーションを初期化 */
-      const ctx = rigCameraAnimation({
-        invalidate,
-        startPosition: animConfig.startPos,
-        endPosition: animConfig.endPos,
-        midPosition: animConfig.midPos,
-        portal: portalRef.current!,
-        door,
-        room,
-        ref,
-        camera,
-        doorAnimStart: animConfig.doorStart,
-        doorAnimEnd: animConfig.doorEnd,
-        onCameraSettledChange,
-        onInsideRoomChange,
-        doorHideRainThresholdDeg: animConfig.rainThreshold,
-      });
-
-      return () => {
-        ctx.revert();
-      };
-    }, [
-      width,
-      height,
-      scene,
-      camera,
-      shadowMap,
-      invalidate,
-      portalRef,
-      doorRef,
-      animConfig,
-      onCameraSettledChange,
-      onInsideRoomChange,
-    ]);
-
-    return (
-      <group name={HOME_WORLD_SCENE_NAME_CAMERA_CONTAINER} ref={ref}>
-        <CameraShake
-          maxYaw={HOME_WORLD_CAMERA_SHAKE_MAX_YAW}
-          maxPitch={HOME_WORLD_CAMERA_SHAKE_MAX_PITCH}
-          maxRoll={HOME_WORLD_CAMERA_SHAKE_MAX_ROLL}
-          yawFrequency={HOME_WORLD_CAMERA_SHAKE_YAW_FREQUENCY}
-          pitchFrequency={HOME_WORLD_CAMERA_SHAKE_PITCH_FREQUENCY}
-        />
-      </group>
+      if (!inside) {
+        gl.domElement.parentElement?.style.setProperty(
+          '--horizon',
+          50 + 100 * pose.shift + '%',
+        );
+        stage.hinge.rotation.y = pose.angle;
+        stage.aperture.visible = pose.angle < -0.008;
+        stage.sun.lookAt(camera.position);
+      }
+      // Continue a damped reverse scroll until the forest comes back into
+      // view, even if the wheel has stopped sending events in demand mode.
+      if (inside && state.value !== state.target) invalidate();
+    }
+    const dt = Math.min(delta, 0.1);
+    const stopped = state.inside || reduced;
+    const storm = state.lightning;
+    advanceLightning(
+      storm,
+      IS_DEV ? lightning : lightningDefaults,
+      climate.strength,
+      dt,
+      stopped,
     );
-  },
-);
-
-RigCamera.displayName = 'RigCamera';
-
-export default RigCamera;
+    if (
+      stage.shared.flash.value !== storm.flash ||
+      stage.shared.flashX.value !== storm.x
+    ) {
+      stage.shared.flash.value = storm.flash;
+      stage.shared.flashX.value = storm.x;
+      const style = gl.domElement.parentElement?.style;
+      style?.setProperty('--flash', String(storm.flash));
+      style?.setProperty('--flash-x', storm.x * 100 + '%');
+    }
+    if (stopped) return;
+    state.seconds += dt;
+    stage.shared.seconds.value = state.seconds;
+    // Integrate wind instead of multiplying the elapsed time by a new
+    // velocity. Changing a slider must not jump the cloud positions.
+    state.drift += dt * climate.wind * cloudSpeed * 1.65;
+    stage.shared.drift.value = state.drift;
+  });
+  return <primitive object={stage.root} dispose={null} />;
+}

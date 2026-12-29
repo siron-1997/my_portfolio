@@ -1,311 +1,167 @@
 'use client';
 
-import React, {
-  type JSX,
-  type RefObject,
-  useEffect,
-  useMemo,
-  useRef,
-} from 'react';
-
-import { BakeShadows } from '@react-three/drei';
-import { type Group } from 'three';
+import { useEffect, useMemo, useState } from 'react';
 
 import {
+  debugPanel,
   useControls,
   type useCreateStore,
 } from '@/components/home/World/debug';
-import {
-  Clouds,
-  Door,
-  Fog,
-  Lightning,
-  RigCamera,
-  Star,
-  SunLight,
-  Terrain,
-  WeatherEnvironment,
-} from '@/components/home/World/modules';
+import RigCamera from '@/components/home/World/modules/RigCamera';
 import { IS_DEV } from '@/constants/common';
+import { HOME_WORLD_DEBUG_WEATHER_DESCRIPTION_LABELS } from '@/constants/home';
+import type { SceneWeather, TimePoint } from '@/types/api';
 import {
-  DEFAULT_WEATHER,
-  HOME_WORLD_DEBUG_TIME_POINT_CONTROL,
-  HOME_WORLD_DEBUG_WEATHER_CONFIGS,
-  HOME_WORLD_DEBUG_WEATHER_DESCRIPTION_LABELS,
-  HOME_WORLD_SCENE_NAME_MODELS,
-  WEATHER_CATEGORY_CLEAR_SKY,
-  WEATHER_DESCRIPTION_CLEAR_SKY,
-  WEATHER_TYPES,
-} from '@/constants/home';
-import {
-  type SceneWeather,
-  type TimePoint,
-  type WeatherItem,
-} from '@/types/api';
-import { getWeatherCategory, type WeatherCategory } from '@/utils/world';
-
-/** デバッグ用天気説明のオプション（定数のため、コンポーネント外でモジュール単位でメモ化） */
-const WEATHER_DESCRIPTION_OPTIONS: Record<string, string> = Object.fromEntries(
-  Object.entries(HOME_WORLD_DEBUG_WEATHER_DESCRIPTION_LABELS).map(
-    ([desc, label]) => [label, desc],
-  ),
-);
+  previewWeather,
+  sceneClimate,
+  type Season,
+  seasonFor,
+} from '@/utils/world/climate';
 
 type Props = {
-  compact: boolean;
-  /** portal 要素の参照 Ref */
-  isInsideRoom: boolean;
-  portalRef: RefObject<HTMLDivElement | null>;
-
-  /** シーンに反映する天候データ */
+  reduced: boolean;
+  latitude: number;
   currentWeatherData: SceneWeather | null;
-
-  /** 時間帯（朝昼晩） */
   timePoint: TimePoint;
-
-  /** 時間帯（朝昼晩）を更新する関数 */
-  setTimePoint: React.Dispatch<React.SetStateAction<TimePoint>>;
-
-  /** Leva ストア */
   levaStore: ReturnType<typeof useCreateStore>;
-
-  /** デバッグ上書き後の天気データの状態を更新するコールバック */
-  onEffectiveWeatherDataChange: (data: SceneWeather | null) => void;
-
-  /** カメラが扉を通過した際の屋内状態変化コールバック */
-  onCameraSettledChange: (settled: boolean) => void;
-  onInsideRoomChange: (isInside: boolean) => void;
+  onEffectiveWeatherDataChange: (value: SceneWeather | null) => void;
+  onInsideRoomChange: (value: boolean) => void;
 };
 
-const Experience = React.memo(
-  ({
-    compact,
-    isInsideRoom,
-    portalRef,
-    currentWeatherData,
-    timePoint,
-    setTimePoint,
-    levaStore,
-    onEffectiveWeatherDataChange,
-    onCameraSettledChange,
-    onInsideRoomChange,
-  }: Props): JSX.Element => {
-    /** ドアの参照 Ref */
-    const doorRef = useRef<Group | null>(null);
+const seasonOptions = {
+  自動: 'auto',
+  春: 'spring',
+  夏: 'summer',
+  秋: 'autumn',
+  冬: 'winter',
+};
+const timeOptions = { 自動: 'auto', 昼: 'lunch', 夕方: 'evening', 夜: 'night' };
+const weatherOptions = {
+  自動: 'auto',
+  ...Object.fromEntries(
+    Object.entries(HOME_WORLD_DEBUG_WEATHER_DESCRIPTION_LABELS).map(
+      ([k, label]) => [label, k],
+    ),
+  ),
+};
 
-    /** 現在の天気を取得 */
-    const currentWeather = useMemo<WeatherItem | undefined>(() => {
-      const weather = currentWeatherData?.weather ?? DEFAULT_WEATHER;
-      /** 天気の種別リストに含まれる最初の天気を取得 */
-      return weather.find((w) => WEATHER_TYPES.includes(w.main));
-    }, [currentWeatherData]);
+// Separate manual previews from live observations. "自動" always restores
+// the latest observation, including after hourly weather updates.
+function initial(name: string, options: Record<string, string>) {
+  const value = IS_DEV
+    ? new URLSearchParams(window.location.search).get(name)
+    : null;
+  return value && Object.values(options).includes(value) ? value : 'auto';
+}
 
-    /** デバッグ用天気説明の初期値を取得 */
-    const defaultWeatherDescription = useMemo<string>(() => {
-      const desc = currentWeather?.description ?? '';
-      /** デバッグ用天気説明ラベルのキー（description）に含まれるか確認 */
-      return Object.keys(HOME_WORLD_DEBUG_WEATHER_DESCRIPTION_LABELS).includes(
-        desc,
-      )
-        ? desc
-        : WEATHER_DESCRIPTION_CLEAR_SKY;
-    }, [currentWeather]);
-
-    /** タイムポイント・天気コントロール（開発環境デバッグ用） */
-    const {
-      debugTimePoint,
-      debugWeatherDescription,
-      debugCloudsAll,
-      debugHumidity,
-    } = useControls(
-      'タイムポイント',
-      {
-        /** API 取得済みの時間帯を初期値として設定する */
-        debugTimePoint: {
-          ...HOME_WORLD_DEBUG_TIME_POINT_CONTROL,
-          value: timePoint,
-        },
-        /** API 取得済みの天気説明を初期値として設定する */
-        debugWeatherDescription: {
-          value: defaultWeatherDescription,
-          options: WEATHER_DESCRIPTION_OPTIONS,
-          label: '天気の説明',
-        },
-        /** 天気説明に対応する代表的な雲量を初期値として設定する */
-        debugCloudsAll: {
-          value:
-            HOME_WORLD_DEBUG_WEATHER_CONFIGS[defaultWeatherDescription]
-              ?.cloudsAll ?? 0,
-          min: 0,
-          max: 100,
-          step: 1,
-          label: '雲量（%）',
-        },
-        /** 天気説明に対応する代表的な湿度を初期値として設定する */
-        debugHumidity: {
-          value:
-            HOME_WORLD_DEBUG_WEATHER_CONFIGS[defaultWeatherDescription]
-              ?.humidity ?? 50,
-          min: 0,
-          max: 100,
-          step: 1,
-          label: '湿度（%）',
-        },
+export default function Experience({
+  reduced,
+  latitude,
+  currentWeatherData,
+  timePoint,
+  levaStore,
+  onEffectiveWeatherDataChange,
+  onInsideRoomChange,
+}: Props) {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const tick = () => {
+      if (!document.hidden) setNow(new Date());
+    };
+    const timer = window.setInterval(tick, 60000);
+    document.addEventListener('visibilitychange', tick);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', tick);
+    };
+  }, []);
+  const controls = useControls(
+    '風景',
+    {
+      season: {
+        label: '季節',
+        value: initial('season', seasonOptions),
+        options: seasonOptions,
       },
-      { collapsed: true },
-      { store: levaStore },
-    );
-
-    /**
-     * 天気説明のデバッグ上書きを反映した currentWeatherData。
-     * weather 配列と clouds.all を選択した天気説明・雲量スライダーの値で置き換える。
-     */
-    const effectiveCurrentWeatherData = useMemo<SceneWeather | null>(() => {
-      /** API 未設定でも開発時は天気を切り替えられるようにする */
-      if (!IS_DEV) return currentWeatherData;
-
-      /** デバッグ用天気説明に対応する設定を取得 */
-      const config = HOME_WORLD_DEBUG_WEATHER_CONFIGS[debugWeatherDescription];
-
-      return {
-        ...currentWeatherData,
-        weather: [
-          {
-            id: 0,
-            main: config.main,
-            description: debugWeatherDescription,
-            icon: '',
-          },
-        ],
-        clouds: { all: debugCloudsAll },
-        main: {
-          ...currentWeatherData?.main,
-          humidity: debugHumidity,
-        },
-        /** rain1h が設定されている天気説明では代表的な降雨量を合成する */
-        rain: config.rain1h !== undefined ? { '1h': config.rain1h } : undefined,
-      };
-    }, [
-      currentWeatherData,
-      debugWeatherDescription,
-      debugCloudsAll,
-      debugHumidity,
-    ]);
-
-    /** デバッグ上書き後の現在の天気 */
-    const effectiveCurrentWeather = useMemo<WeatherItem | undefined>(() => {
-      const weather = effectiveCurrentWeatherData?.weather ?? DEFAULT_WEATHER;
-      /** 天気の種別リストに含まれる最初の天気を取得 */
-      return weather.find((w) => WEATHER_TYPES.includes(w.main));
-    }, [effectiveCurrentWeatherData]);
-
-    /** デバッグ上書き後の雲カテゴリ */
-    const effectiveWeatherCategory = useMemo<WeatherCategory>(() => {
-      if (!effectiveCurrentWeather) return WEATHER_CATEGORY_CLEAR_SKY;
-      /** デバッグ上書き後の天気説明に基づいて雲カテゴリを取得 */
-      return getWeatherCategory(effectiveCurrentWeather.description);
-    }, [effectiveCurrentWeather]);
-
-    /** 天気説明のデバッグ上書きの変化を World 側に通知する */
-    useEffect(() => {
-      onEffectiveWeatherDataChange(effectiveCurrentWeatherData);
-    }, [effectiveCurrentWeatherData, onEffectiveWeatherDataChange]);
-
-    /** 時間帯の変更をシーン全体に反映する (開発環境のみ) */
-    useEffect(() => {
-      if (!IS_DEV) return;
-      setTimePoint(debugTimePoint);
-    }, [setTimePoint, debugTimePoint]);
-
-    /** 天気説明変更時に雲量・湿度スライダーを代表値にリセットする (開発環境のみ) */
-    useEffect(() => {
-      if (!IS_DEV) return;
-      const config = HOME_WORLD_DEBUG_WEATHER_CONFIGS[debugWeatherDescription];
-      levaStore?.set(
-        {
-          'タイムポイント.debugCloudsAll': config.cloudsAll,
-          'タイムポイント.debugHumidity': config.humidity,
-        },
-        false,
-      );
-    }, [debugWeatherDescription, levaStore]);
-
-    return (
-      <>
-        <WeatherEnvironment timePoint={timePoint} />
-
-        {/** 霧 */}
-        <Fog
-          currentWeatherData={effectiveCurrentWeatherData}
-          timePoint={timePoint}
-          levaStore={levaStore}
-        />
-
-        {/** 太陽 */}
-        <SunLight
-          key={String(compact)}
-          compact={compact}
-          weatherCategory={effectiveWeatherCategory}
-          timePoint={timePoint}
-          currentWeatherDescription={effectiveCurrentWeather?.description}
-          levaStore={levaStore}
-        />
-
-        {/** メイン */}
-        <group name={HOME_WORLD_SCENE_NAME_MODELS}>
-          {/** 地形 */}
-          <Terrain
-            compact={compact}
-            currentWeatherData={effectiveCurrentWeatherData}
-            timePoint={timePoint}
-            levaStore={levaStore}
-          />
-
-          {/** ドア */}
-          <Door
-            currentWeatherData={effectiveCurrentWeatherData}
-            timePoint={timePoint}
-            ref={doorRef}
-          />
-        </group>
-
-        {/** 星 */}
-        <Star
-          currentWeatherData={effectiveCurrentWeatherData}
-          timePoint={timePoint}
-          levaStore={levaStore}
-        />
-
-        {/** 薄雲と厚雲 */}
-        <Clouds
-          currentWeatherData={effectiveCurrentWeatherData}
-          timePoint={timePoint}
-          levaStore={levaStore}
-        />
-
-        {/** 雷 */}
-        <Lightning
-          isInsideRoom={isInsideRoom}
-          currentWeatherData={effectiveCurrentWeatherData}
-          levaStore={levaStore}
-        />
-
-        {/** カメラ */}
-        <RigCamera
-          doorRef={doorRef}
-          portalRef={portalRef}
-          levaStore={levaStore}
-          onCameraSettledChange={onCameraSettledChange}
-          onInsideRoomChange={onInsideRoomChange}
-        />
-
-        {/** シャドウベイク */}
-        <BakeShadows />
-      </>
-    );
-  },
-);
-
-Experience.displayName = 'Experience';
-
-export default Experience;
+      time: {
+        label: '時間帯',
+        value: initial('time', timeOptions),
+        options: timeOptions,
+      },
+      weather: {
+        label: '天候',
+        value: initial('weather', weatherOptions),
+        options: weatherOptions,
+      },
+      cover: {
+        label: '雲量（-1で自動）',
+        min: -1,
+        max: 100,
+        step: 1,
+        value: -1,
+      },
+      cloudSpeed: {
+        label: '雲の速さ（倍）',
+        value: 1,
+        min: 0,
+        max: 4,
+        step: 0.1,
+      },
+      humidity: {
+        label: '湿度（-1で自動）',
+        min: -1,
+        max: 100,
+        step: 1,
+        value: -1,
+      },
+      wind: { label: '風速（-1で自動）', min: -1, max: 22, step: 1, value: -1 },
+    },
+    { collapsed: debugPanel() === 'rain' },
+    { store: levaStore },
+  );
+  const { season, time, weather, cover, humidity, wind } = controls;
+  const observation = useMemo(() => {
+    if (!IS_DEV) return currentWeatherData;
+    const data = previewWeather(weather, currentWeatherData);
+    if (cover < 0 && humidity < 0 && wind < 0) return data;
+    return {
+      ...data,
+      weather: data?.weather ?? [],
+      main: {
+        humidity: humidity >= 0 ? humidity : (data?.main.humidity ?? 40),
+      },
+      clouds: { all: cover >= 0 ? cover : (data?.clouds.all ?? 18) },
+      wind: {
+        ...data?.wind,
+        speed: wind >= 0 ? wind : (data?.wind?.speed ?? 2),
+      },
+    };
+  }, [currentWeatherData, weather, cover, humidity, wind]);
+  useEffect(
+    () => onEffectiveWeatherDataChange(observation),
+    [observation, onEffectiveWeatherDataChange],
+  );
+  const localSeason = seasonFor(
+    now,
+    latitude,
+    currentWeatherData?.timezone ?? -now.getTimezoneOffset() * 60,
+  );
+  const climate = useMemo(
+    () =>
+      sceneClimate(
+        IS_DEV && season !== 'auto' ? (season as Season) : localSeason,
+        IS_DEV && time !== 'auto' ? (time as TimePoint) : timePoint,
+        observation,
+      ),
+    [localSeason, timePoint, season, time, observation],
+  );
+  return (
+    <RigCamera
+      reduced={reduced}
+      climate={climate}
+      cloudSpeed={controls.cloudSpeed ?? 1}
+      levaStore={levaStore}
+      onInsideRoomChange={onInsideRoomChange}
+    />
+  );
+}
