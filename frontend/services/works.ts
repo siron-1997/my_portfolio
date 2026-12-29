@@ -109,23 +109,9 @@ const cachedWorks = unstable_cache(readWorks, ['works-public-v2'], {
   revalidate: 3600,
   tags: ['works'],
 });
-const cachedCategories = unstable_cache(
-  readCategories,
-  ['categories-public-v2'],
-  {
-    revalidate: 3600,
-    tags: ['works'],
-  },
-);
 export async function getWorks({ limit }: GetWorksParams = {}) {
   return cachedWorks(limit).catch(() => {
     console.error('Works lookup failed');
-    return [];
-  });
-}
-export async function getWorkCategories() {
-  return cachedCategories().catch(() => {
-    console.error('Category lookup failed');
     return [];
   });
 }

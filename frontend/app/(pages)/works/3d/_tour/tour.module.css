@@ -248,11 +248,6 @@
   font-size: 14px;
   margin: 14px 0;
 }
-.wait progress {
-  width: min(245px, 64vw);
-  height: 4px;
-  accent-color: var(--accent);
-}
 .wait > div {
   display: flex;
   align-items: center;

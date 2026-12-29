@@ -174,20 +174,26 @@
   }
 }
 
-/** ============================================================
- * Loading（PageLoading）
- * ============================================================ */
-
-.page_loading {
-  display: flex;
-  justify-content: center;
-  align-items: center;
+/* ページと3Dモデルで共通のローディング。ヘッダーは z-index: 8000。 */
+.loading {
+  --ring-color: #7ef5e3;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  color: #fff;
+}
+.loading::before,
+.content {
   position: fixed;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  z-index: 9999;
+  inset: 0;
+}
+.loading::before {
+  content: '';
+  z-index: 4900;
+  background: #05070b;
+}
+.loading[data-background='purple'] {
+  --ring-color: #00ffff;
+}
+.loading[data-background='purple']::before {
   background: radial-gradient(
     circle,
     #090e37 7%,
@@ -196,52 +202,148 @@
     #150624 100%
   );
 }
-
-.page_loading_container {
+.content {
+  z-index: 6000;
   display: flex;
-  flex-direction: row;
+  flex-direction: column-reverse;
   align-items: center;
-  gap: 20px;
+  justify-content: center;
+  padding: var(--header-height) 20px 0;
+  overflow: hidden;
+  gap: 36px;
+  text-align: center;
+  animation: appear 200ms var(--ease) 150ms backwards;
 }
-
-.loading_text {
-  font-size: 35px;
-  font-weight: 700;
-  line-height: 1.5;
+.caption {
+  z-index: 1;
+}
+.caption strong {
+  display: block;
+  width: fit-content;
+  margin: auto;
+  max-width: 100%;
+  font-size: 34px;
+  line-height: 1.2;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.message {
+  color: #cfd2e4;
+  font-size: 14px;
+  line-height: 1.6;
+  margin-top: 14px;
+}
+.caption a {
+  display: inline-block;
+  color: var(--ring-color);
+  padding: 12px;
+  text-decoration: underline;
+}
+.caption a:focus-visible {
+  outline: 2px solid var(--ring-color);
+}
+.ring {
+  display: grid;
+  place-items: center;
+  flex: none;
+  position: relative;
+  color: var(--ring-color);
+  width: min(176px, 36svh);
+  aspect-ratio: 1;
+}
+.loading[data-background='black'] .ring::before {
+  content: '';
+  position: absolute;
+  inset: -420px;
+  background: radial-gradient(circle 420px, #1b0f4a, transparent);
+  z-index: -1;
+  pointer-events: none;
+}
+/* 見出しを引き継ぐときだけ、リングを背景から分離して消す。 */
+.loading[data-works-heading] .ring {
+  view-transition-name: works-ring;
+}
+.ring svg {
+  width: 100%;
+  display: block;
+}
+.ring span {
+  position: absolute;
+  display: flex;
+  align-items: center;
   color: #fff;
-  opacity: 0.9;
-  margin-bottom: 12px;
+  font-size: 42px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
-
-@media screen and (min-width: 768px) {
-  .loading_text {
-    font-size: 50px;
-    margin-bottom: 16px;
+.ring small {
+  font-size: 16px;
+  margin-left: 2px;
+}
+.spin {
+  animation: spin 1.3s linear infinite;
+}
+.loading[data-done] {
+  position: fixed;
+  inset: 0;
+  z-index: 6000;
+  pointer-events: none;
+  animation: vanish 450ms var(--ease) forwards;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
   }
 }
-
-@media screen and (min-width: 1024px) {
-  .loading_text {
-    font-size: 60px;
-    margin-bottom: 18px;
+@keyframes vanish {
+  to {
+    opacity: 0;
   }
 }
-
-.loading_icon {
-  width: 70px;
-  height: 70px;
-}
-
-@media screen and (min-width: 768px) {
-  .loading_icon {
-    width: 90px;
-    height: 90px;
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
   }
 }
-
-@media screen and (min-width: 1024px) {
-  .loading_icon {
-    width: 110px;
-    height: 110px;
+@media (min-width: 768px) {
+  .content {
+    flex-direction: row;
+    gap: 56px;
+    text-align: left;
+    padding-inline: 32px;
+  }
+  .caption strong {
+    font-size: 64px;
+    margin: 0;
+  }
+  .message {
+    font-size: 16px;
+  }
+  .ring {
+    width: 148px;
+  }
+  .ring span {
+    font-size: 36px;
+  }
+}
+@media (max-height: 480px) and (max-width: 767px) {
+  .content {
+    flex-direction: row;
+    gap: 24px;
+  }
+  .ring {
+    width: min(120px, 26vw);
+  }
+  .ring span {
+    font-size: 24px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spin {
+    animation: none;
+  }
+  .content,
+  .loading[data-done] {
+    animation-duration: 1ms;
   }
 }

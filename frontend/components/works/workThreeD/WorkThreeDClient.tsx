@@ -2,12 +2,11 @@
 
 import React, { useCallback, useReducer, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
-import Image from 'next/image';
 import Link from 'next/link';
 
 import type { JSX } from 'react';
 
-import { PageHeader } from '@/components/common';
+import { Loading, PageHeader } from '@/components/common';
 import SceneBoundary from '@/components/common/SceneBoundary';
 import { Controls, Introduction, Portal } from '@/components/works/workThreeD';
 import { type WorkControl } from '@/types/api';
@@ -167,19 +166,14 @@ const WorkThreeDClient = ({ content }: Props): JSX.Element => {
       >
         導入をスキップして部位の操作へ
       </a>
-      {state.isLoading && (
-        <div className={s.preview} role="status">
-          <Image
-            src={'/api/supabase/image/' + content.slug}
-            unoptimized
-            width={640}
-            height={400}
-            alt=""
-          />
-          <span>3Dモデルを読み込んでいます</span>
-          <Link href="/works">作品一覧に戻る</Link>
-        </div>
-      )}
+      <Loading
+        title={content.title}
+        background="black"
+        active={state.isLoading}
+        message="3Dモデルを読み込んでいます"
+      >
+        <Link href="/works">作品一覧に戻る</Link>
+      </Loading>
       <World
         content={content}
         isLoading={state.isLoading}

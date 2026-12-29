@@ -2,6 +2,8 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 
+import Loading from '@/components/common/Loading';
+
 import { chapterStops, nearest, nextStop, type Start } from './tour';
 import s from './tour.module.css';
 
@@ -110,7 +112,9 @@ export default function ProductTour({
             setStatus,
             (event) => {
               if (!closed && event.total)
-                setPercent(Math.round((100 * event.loaded) / event.total));
+                setPercent(
+                  Math.min(100, Math.floor((100 * event.loaded) / event.total)),
+                );
             },
           );
         }
@@ -204,6 +208,19 @@ export default function ProductTour({
         }
       }}
     >
+      {!failed && (
+        <Loading
+          title={name}
+          background="black"
+          active={status === loading}
+          percent={percent || undefined}
+          message={
+            percent === 100
+              ? '3D表示を準備しています…'
+              : '3Dモデルを読み込んでいます'
+          }
+        />
+      )}
       <div
         className={theme.stage + ' ' + s.stage}
         data-end={end}
@@ -219,37 +236,22 @@ export default function ProductTour({
           aria-describedby={free ? 'orbit-help' : undefined}
         />
         {children}
-        {status && (
+        {failed && (
           <div
             className={s.wait}
             style={{
-              backgroundImage: failed
-                ? 'linear-gradient(#0005,#000a),url(' + poster + ')'
-                : 'none',
+              backgroundImage:
+                'linear-gradient(#0005,#000a),url(' + poster + ')',
             }}
           >
             <strong>{name}</strong>
-            <p role="status">
-              {failed
-                ? status
-                : percent === 100
-                  ? '3D表示を準備しています…'
-                  : loading}
-            </p>
-            {failed ? (
-              <div>
-                <Link href="/works">← 作品一覧</Link>
-                <button type="button" onClick={() => location.reload()}>
-                  再読み込み
-                </button>
-              </div>
-            ) : (
-              <progress
-                max="100"
-                value={percent || undefined}
-                aria-label="モデルの読み込み"
-              />
-            )}
+            <p role="status">{status}</p>
+            <div>
+              <Link href="/works">← 作品一覧</Link>
+              <button type="button" onClick={() => location.reload()}>
+                再読み込み
+              </button>
+            </div>
           </div>
         )}
         {end && (

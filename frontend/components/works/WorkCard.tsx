@@ -1,105 +1,79 @@
-'use client';
-
-import React, { type JSX } from 'react';
+import { ViewTransition } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 
-import { Typography } from '@mui/material';
-
-import { useImageSize } from '@/hooks';
+import { expandCard } from '@/animations/works';
+import { type WorkCard, workCategory } from '@/services/portfolio';
 import s from '@/styles/workCard.module.css';
 
-/**
- * WorkCard コンポーネントの Props。
- * 作品一覧で表示するカード。
- */
-type Props = {
-  /** カード画像の URL */
-  image?: string;
+type Props = { card: WorkCard; index: number; total: number };
 
-  /** リンク先のパス */
-  link?: string;
+function imageSizes(index: number, total: number) {
+  const wide =
+    total === 1
+      ? 'min(90vw, 1360px)'
+      : index === 0
+        ? 'min(calc(56.41vw - 10px), 842px)'
+        : index < 3
+          ? 'min(calc(33.6vw - 6px), 502px)'
+          : 'min(calc(30vw - 11px), 443px)';
+  const medium = index === 0 ? 'calc(100vw - 64px)' : 'calc(50vw - 40px)';
+  const small = index < 3 ? 'calc(100vw - 40px)' : 'calc(50vw - 28px)';
+  return (
+    '(min-width: 1024px) ' +
+    wide +
+    ', (min-width: 768px) ' +
+    medium +
+    ', ' +
+    small
+  );
+}
 
-  /** 画像の代替テキスト */
-  alt?: string;
+// ページ遷移には適用せず、絞り込みのときだけ同じ作品を対応付ける。
+const move = { default: 'none', 'filter-works': 'works-move' };
+const fade = { default: 'none', 'filter-works': 'works-fade' };
 
-  /** カードのタイトル */
-  title: string;
+export default function Tile({ card, index, total }: Props) {
+  const isModel = card.slug.startsWith('3d/');
+  const kind = index === 0 ? 'lead' : index < 3 ? 'side' : 'small';
 
-  /** カードの説明 */
-  description: string;
-
-  /** カテゴリの種類 */
-  categoryType: string;
-};
-
-/**
- * 作品カードコンポーネント。
- * Figmaデザインに基づくフルブリード画像 + テキストオーバーレイレイアウト。
- * ブレークポイント（XS / SM / LG / XL / 2XL）に応じたカードサイズ調整に対応。
- * バリアント: デフォルト / ホバー（CSS transition で制御）
- */
-const WorkCard = React.memo(
-  ({
-    image = '',
-    alt = '',
-    link = '',
-    title,
-    description,
-    categoryType,
-  }: Props): JSX.Element => {
-    /** ブレークポイント別の画像レンダリングサイズを取得 */
-    const { pointWidth, pointHeight } = useImageSize({
-      sm: { pointWidth: 320, pointHeight: 240 },
-      md: { pointWidth: 360, pointHeight: 270 },
-      lg: { pointWidth: 300, pointHeight: 225 },
-      xl: { pointWidth: 380, pointHeight: 285 },
-      xl2: { pointWidth: 420, pointHeight: 315 },
-      xl3: { pointWidth: 520, pointHeight: 390 },
-    });
-
-    return (
-      <Link href={link}>
-        <div className={s.work_card}>
-          {/** フルブリード画像 */}
-          <div className={s.work_card_image_wrapper}>
-            {image && (
-              <Image
-                src={image}
-                alt={alt}
-                width={pointWidth}
-                height={pointHeight}
-                quality={100}
-              />
-            )}
+  return (
+    <ViewTransition
+      name={'work-' + encodeURIComponent(card.slug).replaceAll('%', '_')}
+      update={move}
+      share={move}
+      enter={fade}
+      exit={fade}
+    >
+      <Link
+        href={'/works/' + card.slug}
+        className={s.tile}
+        data-size={kind}
+        data-pair={(total === 2 && index === 1) || undefined}
+        onClick={isModel ? expandCard : undefined}
+      >
+        {card.image_url && (
+          <div className={s.media}>
+            <Image
+              src={card.image_url}
+              alt={card.alternative_text || ''}
+              fill
+              sizes={imageSizes(index, total)}
+              preload={index === 0}
+            />
           </div>
-
-          {/** グラデーションオーバーレイ */}
-          <div className={s.work_card_gradient} />
-
-          {/** テキストオーバーレイコンテナ */}
-          <div className={s.work_card_content}>
-            {/** カテゴリタグ */}
-            <Typography component="span" className={s.work_card_tag}>
-              {categoryType}
-            </Typography>
-
-            {/** タイトル */}
-            <Typography component="h4" className={s.work_card_title}>
-              {title}
-            </Typography>
-
-            {/** 説明 */}
-            <Typography component="p" className={s.work_card_description}>
-              {description}
-            </Typography>
-          </div>
+        )}
+        <div className={s.copy}>
+          <span>{workCategory(card).label}</span>
+          <h2>
+            {card.title}
+            <span className={s.arrow} aria-hidden>
+              ↗
+            </span>
+          </h2>
+          {index < 3 && <p>{card.description}</p>}
         </div>
       </Link>
-    );
-  },
-);
-
-WorkCard.displayName = 'WorkCard';
-
-export default WorkCard;
+    </ViewTransition>
+  );
+}

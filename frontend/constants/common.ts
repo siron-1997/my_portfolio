@@ -49,8 +49,6 @@ export const SITE_MAP: SiteMapItem[] = [
   { href: '/contact', title: 'Contact' },
 ];
 
-/** アイコン画像のファイルパス */
-export const LOADING_ICON_PATH = '/icons/circle_loading.svg';
 export const CLOSE_ICON_PATH = '/icons/close.svg';
 export const HAMBURGER_ICON_PATH = '/icons/hamburger.svg';
 

@@ -1,3 +1,4 @@
+import { FEATURED_SLUGS } from '@/constants/works';
 import type { WorkDetail, WorkSummary } from '@/types/api';
 
 export type WorkCard = Pick<
@@ -115,4 +116,43 @@ export function portfolioDetail(work: WorkDetail): WorkDetail {
       ),
     })),
   };
+}
+
+/** 補完したカードには日時・IDがない。Home用の配列は変更しない。 */
+type ListCard = WorkCard & Partial<Pick<WorkSummary, 'id' | 'created_at'>>;
+
+export function sortWorks<T extends ListCard>(cards: readonly T[]): T[] {
+  const priority = new Map(FEATURED_SLUGS.map((slug, index) => [slug, index]));
+  const rank = (c: T) => priority.get(c.slug) ?? priority.size;
+  const created = (c: T) => Date.parse(c.created_at ?? '') || 0;
+  return [...cards].sort(
+    (a, b) =>
+      rank(a) - rank(b) || created(b) - created(a) || (b.id ?? 0) - (a.id ?? 0),
+  );
+}
+
+/** CMSと補完カードでキーが違う場合も、3DとWebはそれぞれ一つにまとめる。 */
+export function workCategory(card: WorkCard) {
+  const label = card.category_name.trim() || card.category_key;
+  const name = label.toLowerCase();
+  if (name === 'web') return { key: 'web', label: 'Web' };
+  if (name === '3d') return { key: '3d', label: '3D' };
+  return { key: card.category_key, label };
+}
+
+export function workCategories(cards: readonly WorkCard[]) {
+  const groups = new Map<
+    string,
+    { key: string; label: string; count: number }
+  >();
+  for (const card of cards) {
+    const category = workCategory(card);
+    const group = groups.get(category.key);
+    if (group) group.count++;
+    else groups.set(category.key, { ...category, count: 1 });
+  }
+  const order = (key: string) => (key === '3d' ? 0 : key === 'web' ? 1 : 2);
+  return Array.from(groups.values()).sort(
+    (a, b) => order(a.key) - order(b.key),
+  );
 }
