@@ -27,7 +27,11 @@ export default function ProgressStatus({ step, heading }: Props) {
         default="none"
         share="contact-title"
       >
-        <h1 ref={heading} tabIndex={-1}>
+        <h1
+          ref={heading}
+          tabIndex={-1}
+          aria-describedby={step === 'confirm' ? 'contact-confirm' : undefined}
+        >
           {INTRODUCTION.title}
         </h1>
       </ViewTransition>
@@ -78,6 +82,7 @@ export default function ProgressStatus({ step, heading }: Props) {
           {['内容入力', '内容確認', lastStep[step]].map((label, index) => (
             <li
               key={index}
+              id={index === 1 ? 'contact-confirm' : undefined}
               aria-current={index + 1 === current ? 'step' : undefined}
             >
               {label}

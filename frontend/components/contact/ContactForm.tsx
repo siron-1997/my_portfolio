@@ -97,18 +97,24 @@ export default function ContactForm({
       : RESULT_MESSAGES[step];
   const resultTitle = useRef<HTMLHeadingElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
-  const previous = useRef(step);
+  const sending = useRef<HTMLDivElement>(null);
+  const previous = useRef<ContactStep | null>(null);
 
   useLayoutEffect(() => {
     if (previous.current === step) return;
+    const first = previous.current === null;
     previous.current = step;
     if (result) {
       resultTitle.current?.focus();
     } else if (step === 'confirm') {
       heading.current?.focus({ preventScroll: true });
       window.scrollTo(0, 0);
+    } else if (step === 'sending') {
+      sending.current?.focus();
     } else if (step === 'input') {
-      focusName();
+      if (!first) focusName();
+      else if (document.activeElement === document.body)
+        heading.current?.focus({ preventScroll: true });
     }
   }, [step, result, focusName]);
 
@@ -186,9 +192,16 @@ export default function ContactForm({
                 </>
               )}
               {step === 'sending' && (
-                <div className={s.wait} role="status" aria-atomic="true">
-                  <strong>送信しています</strong>
-                  <p>
+                <div
+                  className={s.wait}
+                  ref={sending}
+                  tabIndex={-1}
+                  role="group"
+                  aria-labelledby="contact-sending"
+                >
+                  <strong id="contact-sending">送信しています</strong>
+                  {/* 送信中の見出しはフォーカスで伝え、補足の更新だけを通知する。 */}
+                  <p role="status" aria-atomic="true">
                     {slow
                       ? '時間がかかっています。このままお待ちください。'
                       : 'このままお待ちください。'}

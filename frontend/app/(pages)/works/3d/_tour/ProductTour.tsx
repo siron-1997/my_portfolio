@@ -412,7 +412,6 @@ export default function ProductTour({
                 <button
                   type="button"
                   className={s.action}
-                  aria-label="動かして見る"
                   onClick={() => go(length)}
                 >
                   <svg

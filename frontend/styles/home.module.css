@@ -102,7 +102,19 @@ body:has(.intro) > header button {
   will-change: opacity;
   text-align: center;
   color: white;
-  background: linear-gradient(transparent 81%, rgb(0 0 0 / 42%));
+  background:
+    radial-gradient(
+      ellipse clamp(360px, 36vw, 540px) max(180px, 23vh) at 50%
+        max(16vh, calc(var(--header-height) + 36px)),
+      rgb(14 19 41 / 48%),
+      rgb(14 19 41 / 43%) 36%,
+      transparent
+    ),
+    linear-gradient(
+      transparent 73%,
+      rgb(11 14 26 / 55%) 89%,
+      rgb(11 14 26 / 63%)
+    );
   pointer-events: none;
   text-shadow:
     0 1px 5px #05070bcc,
