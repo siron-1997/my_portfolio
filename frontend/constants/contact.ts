@@ -61,10 +61,17 @@ export const RESULT_MESSAGES = {
   },
 } as const;
 
-/**
- * お問い合わせフォームの Zod バリデーションスキーマ。
- * RFC 5322 準拠のメールアドレス検証を含む。
- */
+/** お問い合わせで受け取る個人情報の利用目的と同意欄の文言。 */
+export const CONTACT_PURPOSE = {
+  title: '個人情報の取り扱いについて',
+  description:
+    'いただいたお名前やメールアドレスなどの情報は、お問い合わせへのご返信と確認メールの送信にのみ利用いたします。',
+  label: '個人情報の取り扱いに同意します',
+  error: '個人情報の取り扱いへの同意が必要です。',
+  accepted: '個人情報の取り扱いに同意済み',
+} as const;
+
+/** お問い合わせとして送信する3項目。 */
 export const contactSchema = z.object({
   /** 氏名（必須） */
   name: z.string().min(1, '名前を入力してください。'),
@@ -79,15 +86,19 @@ export const contactSchema = z.object({
   message: z.string().min(1, 'メッセージを入力してください。'),
 });
 
-/**
- * contactSchema から推論されるフォーム入力値の型。
- * react-hook-form の useForm ジェネリクスに使用する。
- */
-export type ContactFormValues = z.infer<typeof contactSchema>;
+/** 同意は入力内容の確認に進むための条件とし、送信項目には含めない。 */
+export const contactFormSchema = contactSchema.extend({
+  consent: z
+    .boolean({ error: CONTACT_PURPOSE.error })
+    .refine((checked) => checked, CONTACT_PURPOSE.error),
+});
+
+export type ContactFormValues = z.infer<typeof contactFormSchema>;
 
 /** お問い合わせフォームの初期値 */
 export const CONTACT_DEFAULT_VALUES: ContactFormValues = {
   name: '',
   email: '',
   message: '',
+  consent: false,
 };

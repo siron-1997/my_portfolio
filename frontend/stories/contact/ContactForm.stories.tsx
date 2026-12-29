@@ -1,15 +1,16 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { type FieldErrors, useForm } from 'react-hook-form';
+import { type FieldErrors, useForm, useWatch } from 'react-hook-form';
 
 import ContactForm from '@/components/contact/ContactForm';
 import {
   CONTACT_DEFAULT_VALUES,
+  contactFormSchema,
   type ContactFormValues,
-  contactSchema,
 } from '@/constants/contact';
 import type { ContactStep } from '@/types/contact';
 
 const sample = {
+  consent: true,
   name: '山田 花子',
   email: 'hanako@example.com',
   message:
@@ -30,10 +31,13 @@ function Example({
   values = sample,
   validate,
 }: ExampleProps) {
-  const { register } = useForm<ContactFormValues>({ defaultValues: values });
+  const { register, control } = useForm<ContactFormValues>({
+    defaultValues: values,
+  });
+  const inputs = useWatch({ control });
   const errors: FieldErrors<ContactFormValues> = {};
   if (validate) {
-    const result = contactSchema.safeParse(values);
+    const result = contactFormSchema.safeParse(inputs);
     for (const issue of result.error?.issues ?? []) {
       errors[issue.path[0] as keyof ContactFormValues] = {
         type: issue.code,
@@ -46,7 +50,7 @@ function Example({
       step={step}
       slow={slow}
       register={register}
-      values={values}
+      control={control}
       errors={errors}
       onConfirm={(event) => event.preventDefault()}
       onEdit={() => {}}
@@ -79,6 +83,18 @@ export const Format: Story = {
     values: { ...sample, email: 'hanako@example' },
     validate: true,
   },
+};
+export const ConsentUnchecked: Story = {
+  name: '同意欄・チェックなし',
+  args: { step: 'input', values: { ...sample, consent: false } },
+};
+export const ConsentChecked: Story = {
+  name: '同意欄・チェック済み',
+  args: { step: 'input', values: sample },
+};
+export const ConsentError: Story = {
+  name: '同意欄・必須エラー',
+  args: { ...ConsentUnchecked.args, validate: true },
 };
 export const Confirm: Story = { name: '04 確認', args: { step: 'confirm' } };
 export const Sending: Story = { name: '05 送信中', args: { step: 'sending' } };

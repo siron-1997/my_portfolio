@@ -1,4 +1,9 @@
-import type { FieldErrors, UseFormRegister } from 'react-hook-form';
+import {
+  type Control,
+  type FieldErrors,
+  type UseFormRegister,
+  useWatch,
+} from 'react-hook-form';
 
 import type { ContactFormValues } from '@/constants/contact';
 import s from '@/styles/contact.module.css';
@@ -11,17 +16,20 @@ const fields = [
 
 type Props = {
   editing: boolean;
-  values: ContactFormValues;
+  control: Control<ContactFormValues>;
   register: UseFormRegister<ContactFormValues>;
   errors: FieldErrors<ContactFormValues>;
 };
 
 export default function InputFields({
   editing,
-  values,
+  control,
   register,
   errors,
 }: Props) {
+  // 確認時の折り返しに必要な高さを入力中から確保する。
+  const values = useWatch({ control });
+
   return fields.map(({ name, label, autoComplete }) => {
     const id = 'contact-' + name;
     const error = errors[name]?.message;
@@ -32,7 +40,6 @@ export default function InputFields({
       'aria-required': true,
       'aria-invalid': !!error,
       'aria-describedby': error ? id + '-error' : undefined,
-      hidden: !editing,
       readOnly: !editing,
     };
     return (
@@ -44,7 +51,7 @@ export default function InputFields({
           ) : (
             <input {...attributes} type={name === 'email' ? 'email' : 'text'} />
           )}
-          {!editing && <p>{values[name]}</p>}
+          <p>{values[name]}</p>
         </div>
         <div className={s.error} id={id + '-error'} aria-live="polite">
           {editing && error}

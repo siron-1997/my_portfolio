@@ -3,6 +3,12 @@ import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 import { POST } from '@/app/api/contact/route';
+import {
+  CONTACT_DEFAULT_VALUES,
+  CONTACT_PURPOSE,
+  contactFormSchema,
+  contactSchema,
+} from '@/constants/contact';
 import { prepareInquiry, sendInquiry } from '@/services/contact';
 
 const send = vi.hoisted(() => vi.fn());
@@ -172,6 +178,43 @@ test('通知と自動返信のHTMLで名前・アドレス・本文をエスケ�
     expect(mail.html).toContain('a&amp;b@example.invalid');
     expect(mail.html).toContain('&lt;a href=&quot;x&quot;&gt;test&lt;/a&gt;');
   }
+});
+
+test('同意は画面だけの必須項目で、初期状態は未チェック', () => {
+  expect(CONTACT_DEFAULT_VALUES.consent).toBe(false);
+  expect(contactSchema.parse(visitor)).toEqual(visitor);
+  for (const input of [visitor, { ...visitor, consent: false }]) {
+    const result = contactFormSchema.safeParse(input);
+    expect(result.error?.issues).toMatchObject([
+      { path: ['consent'], message: CONTACT_PURPOSE.error },
+    ]);
+  }
+  expect(
+    contactFormSchema.safeParse({ ...visitor, consent: true }).success,
+  ).toBe(true);
+});
+
+test('同意の切り替えで再送IDを変えず、APIには問い合わせの3項目だけを送る', async () => {
+  vi.stubGlobal('navigator', { onLine: true });
+  const fetchMock = vi
+    .fn<typeof fetch>()
+    .mockResolvedValue(Response.json({ autoReplySent: true }));
+  vi.stubGlobal('fetch', fetchMock);
+
+  const form = contactFormSchema.parse({ ...visitor, consent: true });
+  const first = prepareInquiry(form);
+  const unchecked = { ...form, consent: false };
+  const edited = prepareInquiry(unchecked, first);
+  const confirmed = prepareInquiry(form, edited);
+  expect(edited.id).toBe(first.id);
+  expect(confirmed.id).toBe(first.id);
+  expect(confirmed.values).toStrictEqual(visitor);
+
+  await sendInquiry(confirmed, new AbortController().signal);
+  expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
+    '/api/contact',
+    expect.objectContaining({ body: JSON.stringify(visitor) }),
+  );
 });
 
 test('3項目が同じときだけIDを再利用する', () => {

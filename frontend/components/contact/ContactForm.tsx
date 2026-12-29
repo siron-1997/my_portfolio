@@ -3,9 +3,10 @@ import '@/styles/contactTransitions.css';
 import { type FormEventHandler, useLayoutEffect, useRef } from 'react';
 import Link from 'next/link';
 
-import type { FieldErrors, UseFormRegister } from 'react-hook-form';
+import type { Control, FieldErrors, UseFormRegister } from 'react-hook-form';
 
 import {
+  CONTACT_PURPOSE,
   type ContactFormValues,
   REPLY_TIME,
   RESULT_MESSAGES,
@@ -20,7 +21,7 @@ export type ContactFormProps = {
   step: ContactStep;
   initial?: boolean;
   slow: boolean;
-  values: ContactFormValues;
+  control: Control<ContactFormValues>;
   register: UseFormRegister<ContactFormValues>;
   errors: FieldErrors<ContactFormValues>;
   onConfirm: FormEventHandler<HTMLFormElement>;
@@ -29,11 +30,60 @@ export type ContactFormProps = {
   focusName: () => void;
 };
 
+/** 入力・確認・送信中で同じ高さを保ち、入力時だけ同意を変更できるようにする。 */
+function ContactPurpose({
+  step,
+  register,
+  errors,
+}: Pick<ContactFormProps, 'step' | 'register' | 'errors'>) {
+  const error = errors.consent?.message;
+  const mark = (
+    <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        d="m5 12 4 4 10-10"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+      />
+    </svg>
+  );
+
+  return (
+    <section className={s.purpose} aria-labelledby="contact-purpose">
+      <h2 id="contact-purpose">{CONTACT_PURPOSE.title}</h2>
+      <p>{CONTACT_PURPOSE.description}</p>
+      {step === 'input' ? (
+        <label className={s.consent} htmlFor="contact-consent">
+          <input
+            {...register('consent')}
+            id="contact-consent"
+            type="checkbox"
+            required
+            aria-required="true"
+            aria-invalid={!!error}
+            aria-describedby={error ? 'contact-consent-error' : undefined}
+          />
+          {mark}
+          {CONTACT_PURPOSE.label}
+        </label>
+      ) : (
+        <div className={s.consent}>
+          {mark}
+          {CONTACT_PURPOSE.accepted}
+        </div>
+      )}
+      <div className={s.error} id="contact-consent-error" aria-live="polite">
+        {step === 'input' && error}
+      </div>
+    </section>
+  );
+}
+
 export default function ContactForm({
   step,
   slow,
   initial,
-  values,
+  control,
   register,
   errors,
   onConfirm,
@@ -116,8 +166,9 @@ export default function ContactForm({
               editing={step === 'input'}
               register={register}
               errors={errors}
-              values={values}
+              control={control}
             />
+            <ContactPurpose step={step} register={register} errors={errors} />
             <div className={s.actions}>
               {step === 'input' && (
                 <button className={s.primary} type="submit">
