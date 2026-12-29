@@ -476,7 +476,7 @@ main:has(.about),
     background: #2a303e;
   }
   .about[data-motion] .milestone:not([data-passed]) .year {
-    color: #454c60;
+    color: #5b6178;
   }
   .dot[data-latest] {
     box-shadow:

@@ -569,7 +569,7 @@ p + .action {
 }
 @media (min-height: 600px) and (prefers-reduced-motion: no-preference) {
   .chapters[data-ready] [data-current='false'] :is(h2, p) {
-    opacity: 0.45;
+    opacity: 0.6;
   }
   .chapters[data-ready] :is(h2, p) {
     transition: opacity 350ms var(--ease);
