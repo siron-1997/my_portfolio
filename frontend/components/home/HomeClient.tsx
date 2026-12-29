@@ -28,22 +28,23 @@ const HomeClient = React.memo(({ worksData }: Props): JSX.Element => {
   const [isCanvasReady, setIsCanvasReady] = useState<boolean>(false);
 
   const manual = useRef(false);
-  const [active, setActive] = useState(false);
+  // Keep the desktop scroll range intact while the browser restores its
+  // position on reload. Only collapse it for a confirmed manual start.
+  const [active, setActive] = useState<boolean | null>(null);
   useEffect(() => {
     const connection = (
       navigator as Navigator & {
         connection?: { saveData?: boolean };
       }
     ).connection;
-    if (
+    const autoplay =
       !connection?.saveData &&
       !window.matchMedia('(max-width: 767px), (prefers-reduced-motion: reduce)')
-        .matches
-    ) {
-      // デスクトップは従来どおり自動再生。小画面や省通信時は本人の操作を待つ。
-      const frame = requestAnimationFrame(() => setActive(true));
-      return () => cancelAnimationFrame(frame);
-    }
+        .matches;
+    const frame = requestAnimationFrame(() => {
+      if (!manual.current) setActive(autoplay);
+    });
+    return () => cancelAnimationFrame(frame);
   }, []);
 
   useEffect(() => {
@@ -74,19 +75,22 @@ const HomeClient = React.memo(({ worksData }: Props): JSX.Element => {
           {/* Home の 3D ワールド */}
           {active && (
             <World
-              portalRef={ref}
               isCanvasReady={isCanvasReady}
               setIsCanvasReady={setIsCanvasReady}
             />
           )}
         </div>
 
-        <PageHeader id="3d-page-header" figcaptionClassName={s.figcaption}>
+        <PageHeader
+          figureClassName={s.intro}
+          id="3d-page-header"
+          figcaptionClassName={s.figcaption}
+        >
           <Portal
             portalRef={ref}
             isCanvasReady={isCanvasReady}
             onStart={
-              active
+              active !== false
                 ? undefined
                 : () => {
                     manual.current = true;
@@ -97,7 +101,7 @@ const HomeClient = React.memo(({ worksData }: Props): JSX.Element => {
         </PageHeader>
       </SceneBoundary>
       {/* 作品リスト */}
-      <Works data={worksData} compact={!active} />
+      <Works data={worksData} compact={active === false} />
     </>
   );
 });

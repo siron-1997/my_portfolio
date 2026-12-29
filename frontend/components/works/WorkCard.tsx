@@ -6,7 +6,7 @@ import { expandCard } from '@/animations/works';
 import { type WorkCard, workCategory } from '@/services/portfolio';
 import s from '@/styles/workCard.module.css';
 
-type Props = { card: WorkCard; index: number; total: number };
+type Props = { card: WorkCard; index: number; total: number; home?: boolean };
 
 function imageSizes(index: number, total: number) {
   const wide =
@@ -33,7 +33,8 @@ function imageSizes(index: number, total: number) {
 const move = { default: 'none', 'filter-works': 'works-move' };
 const fade = { default: 'none', 'filter-works': 'works-fade' };
 
-export default function Tile({ card, index, total }: Props) {
+export default function Tile({ card, index, total, home = false }: Props) {
+  const Title = home ? 'h3' : 'h2';
   const isModel = card.slug.startsWith('3d/');
   const kind = index === 0 ? 'lead' : index < 3 ? 'side' : 'small';
 
@@ -59,18 +60,18 @@ export default function Tile({ card, index, total }: Props) {
               alt={card.alternative_text || ''}
               fill
               sizes={imageSizes(index, total)}
-              preload={index === 0}
+              preload={!home && index === 0}
             />
           </div>
         )}
         <div className={s.copy}>
           <span>{workCategory(card).label}</span>
-          <h2>
+          <Title>
             {card.title}
             <span className={s.arrow} aria-hidden>
               ↗
             </span>
-          </h2>
+          </Title>
           {index < 3 && <p>{card.description}</p>}
         </div>
       </Link>

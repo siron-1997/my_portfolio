@@ -19,19 +19,32 @@ type Props = {
 const Portal = React.memo(
   ({ portalRef, isCanvasReady, onStart }: Props): JSX.Element => {
     useEffect(() => {
-      if (!portalRef.current || !isCanvasReady) return;
-
+      const portal = portalRef.current;
+      if (!portal) return;
+      const update = () => {
+        const offset = window.scrollY / window.innerHeight;
+        portal.style.opacity = String(
+          Math.min(1, Math.max(0, (0.43 - offset) / 0.35)),
+        );
+        portal.style.visibility = offset >= 0.43 ? 'hidden' : 'visible';
+      };
+      update();
+      window.addEventListener('scroll', update, { passive: true });
+      window.addEventListener('resize', update);
       /** Portal アニメーションを初期化 */
-      const ctx = portalAnimation({
-        title: portalRef.current.querySelector('#portal-title')!,
-        portalRef: portalRef,
-      });
+      const ctx =
+        isCanvasReady &&
+        portalAnimation({
+          title: portal.querySelector('#portal-title')!,
+          portalRef: portalRef,
+        });
 
       return () => {
-        ctx.revert();
+        window.removeEventListener('scroll', update);
+        window.removeEventListener('resize', update);
+        if (ctx) ctx.revert();
       };
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [isCanvasReady]);
+    }, [isCanvasReady, portalRef]);
 
     return (
       <div className={s.portal} ref={portalRef}>
@@ -52,16 +65,20 @@ const Portal = React.memo(
               作品を見る <span aria-hidden="true">→</span>
             </Link>
             <Link href="/about">プロフィール</Link>
+            <Link href="/works/symphony">この空と天気の関係を読む ↗</Link>
           </nav>
-          {onStart && (
-            <button type="button" className={s.startScene} onClick={onStart}>
-              空を3Dで体験する
-            </button>
-          )}
-          <Link className={s.sky} href="/works/symphony">
-            この空と天気の関係を読む ↗
-          </Link>
         </section>
+        {onStart && (
+          <button className={s.startScene} type="button" onClick={onStart}>
+            空を3Dで体験する
+          </button>
+        )}
+        {!onStart && (
+          <div className={s.hint} aria-hidden="true">
+            スクロールして扉へ
+            <span />
+          </div>
+        )}
       </div>
     );
   },

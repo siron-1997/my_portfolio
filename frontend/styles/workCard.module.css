@@ -57,7 +57,7 @@
   font-weight: 600;
   color: var(--accent);
 }
-.copy h2 {
+.copy :is(h2, h3) {
   opacity: 1;
   margin: 4px 0 0;
   color: #fff;
@@ -77,14 +77,14 @@
   line-height: 1.6;
   max-width: 520px;
 }
-.tile[data-size='lead'] h2 {
+.tile[data-size='lead'] :is(h2, h3) {
   font-size: 30px;
   margin-top: 8px;
 }
 .tile[data-size='small'] {
   --inset: 14px;
 }
-.tile[data-size='small'] h2 {
+.tile[data-size='small'] :is(h2, h3) {
   font-size: 17px;
 }
 .arrow {
@@ -136,7 +136,7 @@
     height: 100%;
     mask-image: none;
   }
-  .tile[data-size='lead'] h2 {
+  .tile[data-size='lead'] :is(h2, h3) {
     font-size: 48px;
   }
   .tile[data-size='lead'] p {
@@ -146,7 +146,7 @@
   .tile[data-size='small'] {
     --inset: 20px;
   }
-  .tile[data-size='small'] h2 {
+  .tile[data-size='small'] :is(h2, h3) {
     font-size: 20px;
   }
 }

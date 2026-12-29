@@ -13,7 +13,7 @@ import disableScroll from '@/utils/disableScroll';
 type Props = {
   title: string;
   message: string;
-  background: 'black' | 'purple';
+  background: 'black' | 'purple' | 'monochrome';
   /** 実測値がない場合は回転のみ。 */
   percent?: number;
   /** 移動先の h1 と対応する場合だけ、見出しを引き継ぐ。 */

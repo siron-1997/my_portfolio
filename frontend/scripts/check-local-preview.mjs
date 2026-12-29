@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 
-const base = 'http://127.0.0.1:17832';
+const base = 'http://127.0.0.1:' + (process.env.PREVIEW_PORT || '17832');
 const browser = await chromium.launch({
   executablePath: process.env.CHROME_PATH || undefined,
   args: ['--enable-unsafe-swiftshader'],
@@ -9,7 +9,7 @@ const browser = await chromium.launch({
 
 try {
   for (const [width, reducedMotion, manual] of [
-    [390, 'no-preference', true],
+    ...(process.env.DESKTOP_ONLY ? [] : [[390, 'no-preference', true]]),
     [1280, 'reduce', true],
     [1280, 'no-preference', false],
   ]) {

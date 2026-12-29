@@ -3,7 +3,6 @@
 import React, {
   type Dispatch,
   type JSX,
-  type RefObject,
   type SetStateAction,
   Suspense,
   useCallback,
@@ -15,12 +14,15 @@ import dynamic from 'next/dynamic';
 
 import { Canvas } from '@react-three/fiber';
 import axios from 'axios';
-import { PCFShadowMap, ReinhardToneMapping } from 'three';
+import { ReinhardToneMapping } from 'three';
 
-import { LevaPanel, useCreateStore } from '@/components/home/World/debug';
+import {
+  debugPanel,
+  LevaPanel,
+  useCreateStore,
+} from '@/components/home/World/debug';
 import Experience from '@/components/home/World/Experience';
-import { Rain } from '@/components/home/World/modules';
-import { TIME_POINT_ENV_COLORS } from '@/constants/colors';
+import Rain from '@/components/home/World/modules/Rain';
 import { DEFAULT_COORDINATES, IS_DEV } from '@/constants/common';
 import {
   HOME_WORLD_CAMERA_FAR,
@@ -35,9 +37,6 @@ import { type SceneWeather } from '@/types/api';
 import { type TimePoint } from '@/types/api';
 
 type Props = {
-  /** portal セクション要素の参照 Ref */
-  portalRef: RefObject<HTMLDivElement | null>;
-
   /** Canvas の準備状態フラグ */
   isCanvasReady: boolean;
 
@@ -58,7 +57,7 @@ function SceneReady({ setReady }: { setReady: Props['setIsCanvasReady'] }) {
 }
 
 const World = React.memo(
-  ({ portalRef, isCanvasReady, setIsCanvasReady }: Props): JSX.Element => {
+  ({ isCanvasReady, setIsCanvasReady }: Props): JSX.Element => {
     const { hidden, maxDpr, reduced, compact } = useSceneQuality();
     /** 現在の天気データ */
     const [currentWeatherData, setCurrentWeatherData] =
@@ -157,22 +156,43 @@ const World = React.memo(
       };
     }, [isPermissionHandled, weatherDisabled, fetchCurrentWeatherData]);
 
-    const frameloop = hidden
-      ? 'never'
-      : cameraSettled || reduced
-        ? 'demand'
-        : 'always';
+    const panel = debugPanel();
+    const showDebug = IS_DEV && panel !== '0';
+    const frameloop = hidden ? 'never' : cameraSettled ? 'demand' : 'always';
     // 位置情報や天気を待たず、既定の空で描画を開始する。
     return (
       <>
         {/** 開発環境のみ Leva デバッグパネルを表示。ヘッダー高さ分を下にオフセット */}
         {IS_DEV &&
+          showDebug &&
           createPortal(
             <LevaPanel
-              collapsed
+              collapsed={panel !== 'lightning' && panel !== 'rain'}
               store={levaStore}
-              titleBar={{ position: { x: 0, y: 70 } }}
-              theme={{ sizes: { rootWidth: 'min(380px, 90vw)' } }}
+              titleBar={{
+                title: '季節・時間・天候',
+                position: { x: 0, y: 70 },
+              }}
+              theme={{
+                colors: {
+                  elevation1: '#202126',
+                  elevation2: '#101115',
+                  elevation3: '#303136',
+                  accent1: '#585a61',
+                  accent2: '#bfc0c4',
+                  accent3: '#ffffff',
+                  highlight1: '#888a90',
+                  highlight2: '#c5c6ca',
+                  highlight3: '#ffffff',
+                },
+                fonts: { mono: 'system-ui, sans-serif' },
+                fontSizes: { root: '12px' },
+                sizes: {
+                  rootWidth: 'min(380px, 90vw)',
+                  controlWidth: '186px',
+                  rowHeight: '26px',
+                },
+              }}
             />,
             document.body,
           )}
@@ -182,13 +202,12 @@ const World = React.memo(
           data-frameloop={IS_DEV ? frameloop : undefined}
         >
           <Canvas
-            shadows={{ type: PCFShadowMap }}
             dpr={[1, maxDpr]}
             frameloop={frameloop}
             gl={{
               antialias: true,
               toneMapping: ReinhardToneMapping,
-              logarithmicDepthBuffer: true,
+              alpha: true,
             }}
             camera={{
               fov: HOME_WORLD_CAMERA_FOV,
@@ -196,14 +215,11 @@ const World = React.memo(
               far: HOME_WORLD_CAMERA_FAR,
             }}
             className={s.canvas}
-            style={{
-              /** 時間帯に応じて背景色を設定 */
-              background: TIME_POINT_ENV_COLORS[timePoint].background,
-            }}
           >
-            {/** 開発環境のみパフォーマンスモニターを表示。ヘッダー高さ分を下にオフセット */}
-            {IS_DEV && (
+            {/* 停止中に休止した計測器を、森へ戻って連続描画するときに再初期化する。 */}
+            {IS_DEV && showDebug && (
               <Perf
+                key={frameloop}
                 position="top-left"
                 style={{ top: '70px', position: 'fixed', zIndex: 9999 }}
               />
@@ -212,14 +228,12 @@ const World = React.memo(
             <Suspense fallback={null}>
               <SceneReady setReady={setIsCanvasReady} />
               <Experience
-                compact={compact}
-                portalRef={portalRef}
+                reduced={reduced}
                 currentWeatherData={currentWeatherData}
                 timePoint={timePoint}
-                setTimePoint={setTimePoint}
+                latitude={coordinates.latitude}
                 levaStore={levaStore}
                 onEffectiveWeatherDataChange={handleEffectiveWeatherDataChange}
-                isInsideRoom={isInsideRoom}
                 onCameraSettledChange={setCameraSettled}
                 onInsideRoomChange={handleInsideRoomChange}
               />
