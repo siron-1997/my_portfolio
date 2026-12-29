@@ -7,8 +7,8 @@ import { useForm } from 'react-hook-form';
 
 import {
   CONTACT_DEFAULT_VALUES,
+  contactFormSchema,
   type ContactFormValues,
-  contactSchema,
 } from '@/constants/contact';
 import { type Inquiry, prepareInquiry, sendInquiry } from '@/services/contact';
 import { type ContactStep, isComplete } from '@/types/contact';
@@ -22,12 +22,13 @@ export default function ContactClient() {
   const [inquiry, setInquiry] = useState<Inquiry>();
   const pending = useRef<AbortController | null>(null);
   const {
+    control,
     register,
     handleSubmit,
     setFocus,
     formState: { errors, isDirty },
   } = useForm<ContactFormValues>({
-    resolver: zodResolver(contactSchema),
+    resolver: zodResolver(contactFormSchema),
     defaultValues: CONTACT_DEFAULT_VALUES,
     mode: 'onSubmit',
     reValidateMode: 'onChange',
@@ -71,7 +72,7 @@ export default function ContactClient() {
       step={step}
       slow={slow}
       initial={!inquiry}
-      values={inquiry?.values ?? CONTACT_DEFAULT_VALUES}
+      control={control}
       register={register}
       errors={errors}
       onConfirm={handleSubmit(confirm)}

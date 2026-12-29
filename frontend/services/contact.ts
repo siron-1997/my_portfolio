@@ -1,25 +1,25 @@
-import type { ContactFormValues } from '@/constants/contact';
+import type { InquiryPayload } from '@/types/api';
 import type { DeliveryResult } from '@/types/contact';
 
 export type Inquiry = {
   id: string;
-  values: ContactFormValues;
+  values: InquiryPayload;
 };
 
 /** 結果不明の再送も同一の問い合わせとして扱う。IDはフォームの存続中だけ保持する。 */
 export function prepareInquiry(
-  values: ContactFormValues,
+  { name, email, message }: InquiryPayload,
   previous?: Inquiry,
 ): Inquiry {
   if (
     previous &&
-    previous.values.name === values.name &&
-    previous.values.email === values.email &&
-    previous.values.message === values.message
+    previous.values.name === name &&
+    previous.values.email === email &&
+    previous.values.message === message
   ) {
     return previous;
   }
-  return { id: crypto.randomUUID(), values: { ...values } };
+  return { id: crypto.randomUUID(), values: { name, email, message } };
 }
 
 export async function sendInquiry(

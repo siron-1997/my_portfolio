@@ -134,6 +134,8 @@ main:has(.contact),
   margin-bottom: 8px;
 }
 .control {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   min-height: var(--height);
   border-radius: 6px;
   background: transparent;
@@ -149,11 +151,15 @@ main:has(.contact),
 .contact[data-step='input'] .control[data-invalid='true'] {
   border-color: var(--error);
 }
-.control:focus-within {
+.control:focus-within,
+.consent input:focus {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 .contact :is(input, textarea) {
+  scroll-margin-block: calc(var(--header-height) + 16px);
+}
+.control :is(input, textarea) {
   width: 100%;
   max-width: 100%;
   min-width: 0;
@@ -164,12 +170,17 @@ main:has(.contact),
   background: transparent;
   font: inherit;
   color: inherit;
-  scroll-margin-block: calc(var(--header-height) + 16px);
 }
-.control :is(input, textarea):not([hidden]) {
-  display: block;
+/* 入力欄と確認文を重ね、長文や手動リサイズでも切り替え前後の高さを保つ。 */
+.control > * {
+  grid-area: 1 / 1;
+}
+.contact[data-step='input'] .control p,
+.control [readonly] {
+  visibility: hidden;
 }
 .contact textarea {
+  height: 100%;
   padding-block: 10px;
   resize: vertical;
   min-height: calc(var(--height) - 2px);
@@ -182,6 +193,65 @@ main:has(.contact),
 .field[data-field='message'] .control p {
   padding-block: 9px;
 }
+.purpose {
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  padding-top: 16px;
+}
+.purpose h2 {
+  font-size: 14px;
+}
+.purpose p {
+  margin-block: 6px 8px;
+  font-size: 14px;
+}
+.consent {
+  display: grid;
+  grid-template-columns: 24px 1fr;
+  gap: 12px;
+  align-items: center;
+  min-height: 44px;
+  font-size: 16px;
+  color: white;
+}
+label.consent,
+.consent input {
+  cursor: pointer;
+}
+.consent input {
+  grid-area: 1 / 1;
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+  border: 1px solid var(--stroke);
+  background: #0c1017;
+}
+.consent input[aria-invalid='true'] {
+  border-color: var(--error);
+}
+.consent input:checked {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+.consent svg {
+  grid-area: 1 / 1;
+  color: var(--accent);
+  pointer-events: none;
+}
+.consent input + svg {
+  color: #05070b;
+}
+.consent input:not(:checked) + svg {
+  visibility: hidden;
+}
+@media (forced-colors: active) {
+  .consent input {
+    appearance: auto;
+  }
+  .consent input + svg {
+    display: none;
+  }
+}
 .error {
   min-height: 34px;
   color: var(--error);
@@ -189,7 +259,7 @@ main:has(.contact),
   line-height: 1.6;
   padding-block: 3px;
 }
-.contact[data-step='sending'] .field {
+.contact[data-step='sending'] :is(.field, .purpose) {
   opacity: 0.45;
 }
 .actions {
@@ -380,6 +450,9 @@ main:has(.contact),
   .field[data-field='message'] {
     --delay: 400ms;
   }
+  .purpose {
+    --delay: 450ms;
+  }
   .form .actions {
     --delay: 500ms;
   }
@@ -393,12 +466,14 @@ main:has(.contact),
   .result:has(:is(a, button):focus) {
     opacity: 1 !important;
   }
-  .control {
+  .control,
+  .consent input {
     transition:
       border-color 300ms var(--ease),
       background-color 300ms var(--ease);
   }
-  .field {
+  .field,
+  .purpose {
     transition: opacity 400ms var(--ease);
   }
   .progress,
