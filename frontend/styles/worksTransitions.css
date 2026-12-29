@@ -1,0 +1,27 @@
+/* ViewTransition の擬似要素はルート直下に生成される。 */
+::view-transition-group(.works-title),
+::view-transition-group(.works-move),
+::view-transition-group(.works-fade),
+::view-transition-group(works-ring) {
+  animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+::view-transition-group(.works-title) {
+  animation-duration: 750ms;
+}
+::view-transition-group(works-ring) {
+  animation-duration: 350ms;
+}
+::view-transition-group(.works-move) {
+  animation-duration: 600ms;
+}
+::view-transition-group(.works-fade) {
+  animation-duration: 400ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(.works-title),
+  ::view-transition-group(works-ring),
+  ::view-transition-group(.works-move),
+  ::view-transition-group(.works-fade) {
+    animation-duration: 0s;
+  }
+}

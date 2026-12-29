@@ -1,137 +1,100 @@
 import { gsap } from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import type React from 'react';
+import { CustomEase } from 'gsap/CustomEase';
+import type { MouseEvent } from 'react';
 
-import {
-  BACK_OUT_OPACITY_LEFT_MOVE,
-  BACK_OUT_OPACITY_RIGHT_MOVE,
-  BREAK_POINTS,
-  POWER4_OUT_OPACITY_TOP_MOVE,
-} from '@/constants/common';
-import { getScrollTriggerOption } from '@/utils';
+gsap.registerPlugin(CustomEase);
+const ease = CustomEase.create('works', '.2,.7,.2,1');
+const reduced = () =>
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-gsap.registerPlugin(ScrollTrigger);
+/** 追加分を含め、下段のタイルは画面に入ったとき一度だけ表示する。 */
+export function observeCards(grid: HTMLElement) {
+  if (reduced() || !('IntersectionObserver' in window)) return;
+  const tiles = grid.querySelectorAll('[data-size="small"]:not([data-shown])');
+  if (!tiles.length) return;
+  const observer = new IntersectionObserver((entries) => {
+    for (const { target, isIntersecting } of entries) {
+      if (!isIntersecting || !(target instanceof HTMLElement)) continue;
+      observer.unobserve(target);
+      target.dataset.shown = '';
+      if (reduced() || target.matches(':focus')) continue;
+      gsap
+        .timeline({ defaults: { ease } })
+        .from(target, { y: 36, duration: 0.7, clearProps: 'transform' }, 0)
+        .from(target, { opacity: 0, duration: 0.5, clearProps: 'opacity' }, 0);
+    }
+  });
+  tiles.forEach((el) => observer.observe(el));
+  return () => {
+    observer.disconnect();
+    gsap.killTweensOf(tiles);
+    gsap.set(tiles, { clearProps: 'transform,opacity' });
+  };
+}
 
-type ContentsAnimationProps = {
-  /** アニメーション対象のコンテンツカード要素のリスト */
-  contentItems: NodeListOf<HTMLElement>;
-
-  /** コンテンツコンテナの参照 Ref */
-  ref: React.RefObject<HTMLDivElement | null>;
-};
-
-type CategoryFilterAnimationProps = {
-  /** アニメーション対象のカテゴリフィルター要素 */
-  categoryFilter: HTMLDivElement;
-
-  /** カテゴリフィルターコンテナの参照 Ref */
-  ref: React.RefObject<HTMLDivElement | null>;
-};
-
-type PortalAnimationProps = {
-  /** アニメーション対象のタイトル要素 */
-  title: HTMLHeadingElement;
-
-  /** タイトル要素の参照 Ref */
-  titleRef: React.RefObject<HTMLHeadingElement | null>;
-};
-
-/**
- * コンテンツのアニメーション初期化処理
- * ウィンドウ幅に応じて左右交互にスライドインするアニメーションを設定する。
- *
- * @returns {gsap.Context} GSAP コンテキスト
- */
-export const contentsAnimation = ({
-  contentItems,
-  ref,
-}: ContentsAnimationProps): gsap.Context => {
-  return gsap.context(() => {
-    const width = window.innerWidth;
-
-    let point = true;
-
-    Array.from(contentItems).forEach((item: HTMLElement, i: number) => {
-      const cardAnimate = gsap.timeline({
-        ...getScrollTriggerOption({
-          delay: 0.4,
-          element: item,
-          start: 'top 90%',
-          end: 'bottom top',
-          markers: false,
-          id: i.toString(),
-        }),
-      });
-
-      cardAnimate.fromTo(
-        item,
-        /** アニメーション開始値 */
-        width < BREAK_POINTS.XS && !((i + 1) % 2 === 0)
-          ? BACK_OUT_OPACITY_RIGHT_MOVE.from
-          : width < BREAK_POINTS.XS && (i + 1) % 2 === 0
-            ? BACK_OUT_OPACITY_LEFT_MOVE.from
-            : point
-              ? BACK_OUT_OPACITY_RIGHT_MOVE.from
-              : BACK_OUT_OPACITY_LEFT_MOVE.from,
-
-        /** アニメーション終了値 */
-        width < BREAK_POINTS.XS && !((i + 1) % 2 === 0)
-          ? BACK_OUT_OPACITY_RIGHT_MOVE.to
-          : width < BREAK_POINTS.XS && (i + 1) % 2 === 0
-            ? BACK_OUT_OPACITY_LEFT_MOVE.to
-            : point
-              ? BACK_OUT_OPACITY_RIGHT_MOVE.to
-              : BACK_OUT_OPACITY_LEFT_MOVE.to,
-      );
-
-      switch (true) {
-        /** タブレット幅（XS 〜 SM）では 2 列のため、2 番目ごとに反転 */
-        case (i + 1) % 2 === 0 &&
-          width >= BREAK_POINTS.XS &&
-          width < BREAK_POINTS.SM:
-        /** PC 幅（SM 以上）では 3 列のため、3 番目ごとに反転 */
-        case (i + 1) % 3 === 0 && width >= BREAK_POINTS.SM:
-          point = !point;
-          break;
-        default:
-          break;
-      }
+/** Linkの遷移を止めず、遷移元がアンマウントされた後も短時間だけ複製を描く。 */
+export function expandCard(event: MouseEvent<HTMLAnchorElement>) {
+  if (
+    event.defaultPrevented ||
+    event.button !== 0 ||
+    event.ctrlKey ||
+    event.metaKey ||
+    event.shiftKey ||
+    event.altKey ||
+    reduced()
+  )
+    return;
+  const tile = event.currentTarget;
+  const { left, top, width, height } = tile.getBoundingClientRect();
+  const layer = document.createElement('div');
+  layer.inert = true;
+  layer.setAttribute('aria-hidden', 'true');
+  const copy = tile.cloneNode(true) as HTMLAnchorElement;
+  copy.removeAttribute('href');
+  gsap.set(layer, {
+    position: 'fixed',
+    inset: 0,
+    zIndex: 5000,
+    pointerEvents: 'none',
+    overflow: 'hidden',
+  });
+  gsap.set(copy, {
+    position: 'absolute',
+    left,
+    top,
+    width,
+    height,
+    transform: 'none',
+    opacity: 1,
+  });
+  layer.append(copy);
+  document.body.append(layer);
+  const listeners = new AbortController();
+  const animation = gsap.timeline({ defaults: { ease }, onComplete: finish });
+  function finish() {
+    listeners.abort();
+    animation.kill();
+    layer.remove();
+  }
+  for (const type of ['popstate', 'pagehide', 'works-model-ready', 'click']) {
+    window.addEventListener(type, finish, {
+      signal: listeners.signal,
+      capture: true,
     });
-  }, ref);
-};
-
-/**
- * カテゴリフィルターのアニメーション初期化処理
- * ページ表示時に上からフェードインするアニメーションを設定する。
- *
- * @returns {gsap.Context} GSAP コンテキスト
- */
-export const categoryFilterAnimation = ({
-  categoryFilter,
-  ref,
-}: CategoryFilterAnimationProps): gsap.Context => {
-  return gsap.context(() => {
-    gsap.fromTo(categoryFilter, POWER4_OUT_OPACITY_TOP_MOVE.from, {
-      ...POWER4_OUT_OPACITY_TOP_MOVE.to,
-      delay: 0.8,
-    });
-  }, ref);
-};
-
-/**
- * ポータルタイトルのアニメーション初期化処理
- * ページ表示時に左からフェードインするアニメーションを設定する。
- *
- * @returns {gsap.Context} GSAP コンテキスト
- */
-export const portalAnimation = ({
-  title,
-  titleRef,
-}: PortalAnimationProps): gsap.Context => {
-  return gsap.context(() => {
-    gsap.fromTo(title, BACK_OUT_OPACITY_LEFT_MOVE.from, {
-      ...BACK_OUT_OPACITY_LEFT_MOVE.to,
-      delay: 0.4,
-    });
-  }, titleRef);
-};
+  }
+  animation
+    .to(layer, { backgroundColor: '#05070b', duration: 0.6 }, 0)
+    .to(
+      copy,
+      {
+        top: 0,
+        left: 0,
+        width: '100%',
+        height: '100%',
+        borderRadius: 0,
+        duration: 0.6,
+      },
+      0,
+    )
+    .to(copy, { opacity: 0, duration: 0.45 }, 0.3);
+}

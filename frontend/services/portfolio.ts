@@ -1,3 +1,4 @@
+import { FEATURED_SLUGS } from '@/constants/works';
 import type { WorkDetail, WorkSummary } from '@/types/api';
 
 export type WorkCard = Pick<
@@ -23,7 +24,7 @@ const symphony: WorkCard = {
 };
 
 const planeDescription =
-  'コンセプトRC飛行機を、翼の動きや着陸装置の仕組みまで観察できる3Dモデルにしました。';
+  '翼と胴体がつながるコンセプトRC機。脚を格納し、舵を動かして機体が傾く仕組みを試せます。';
 
 const parts = new Map([
   [
@@ -63,6 +64,11 @@ export function portfolioCards(
     work.slug === '3d/rc_plane'
       ? {
           ...work,
+          image_url:
+            work.image_url?.endsWith('/rc_plane.png') ||
+            work.image_url?.endsWith('/rc_plane')
+              ? '/images/rc-plane-2.webp'
+              : work.image_url,
           description: publishedCopy(work.description, planeDescription),
           alternative_text:
             !work.alternative_text || work.alternative_text === 'rc_plane'
@@ -72,6 +78,20 @@ export function portfolioCards(
       : work,
   );
   if (!cards.some((card) => card.slug === symphony.slug)) cards.push(symphony);
+  if (!cards.some((card) => card.slug === '3d/ar400')) {
+    cards.splice(1, 0, {
+      title: 'AR400 Polarizer Mount',
+      description:
+        '磁石で着脱できる偏光フィルター。撮影時の映り込みの変化を、同じ構図で見比べられます。',
+      slug: '3d/ar400',
+      image_url: '/images/ar400.webp',
+      alternative_text:
+        '枠とアクリル板、偏光フィルムを5層に分けたAR400用フィルター',
+      category_key:
+        works.find((item) => item.slug.startsWith('3d/'))?.category_key ?? '3d',
+      category_name: '3D',
+    });
+  }
   return cards.slice(0, limit);
 }
 
@@ -96,4 +116,43 @@ export function portfolioDetail(work: WorkDetail): WorkDetail {
       ),
     })),
   };
+}
+
+/** 補完したカードには日時・IDがない。Home用の配列は変更しない。 */
+type ListCard = WorkCard & Partial<Pick<WorkSummary, 'id' | 'created_at'>>;
+
+export function sortWorks<T extends ListCard>(cards: readonly T[]): T[] {
+  const priority = new Map(FEATURED_SLUGS.map((slug, index) => [slug, index]));
+  const rank = (c: T) => priority.get(c.slug) ?? priority.size;
+  const created = (c: T) => Date.parse(c.created_at ?? '') || 0;
+  return [...cards].sort(
+    (a, b) =>
+      rank(a) - rank(b) || created(b) - created(a) || (b.id ?? 0) - (a.id ?? 0),
+  );
+}
+
+/** CMSと補完カードでキーが違う場合も、3DとWebはそれぞれ一つにまとめる。 */
+export function workCategory(card: WorkCard) {
+  const label = card.category_name.trim() || card.category_key;
+  const name = label.toLowerCase();
+  if (name === 'web') return { key: 'web', label: 'Web' };
+  if (name === '3d') return { key: '3d', label: '3D' };
+  return { key: card.category_key, label };
+}
+
+export function workCategories(cards: readonly WorkCard[]) {
+  const groups = new Map<
+    string,
+    { key: string; label: string; count: number }
+  >();
+  for (const card of cards) {
+    const category = workCategory(card);
+    const group = groups.get(category.key);
+    if (group) group.count++;
+    else groups.set(category.key, { ...category, count: 1 });
+  }
+  const order = (key: string) => (key === '3d' ? 0 : key === 'web' ? 1 : 2);
+  return Array.from(groups.values()).sort(
+    (a, b) => order(a.key) - order(b.key),
+  );
 }

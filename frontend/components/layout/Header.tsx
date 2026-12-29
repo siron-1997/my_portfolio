@@ -10,7 +10,7 @@ import { Close } from '@mui/icons-material';
 import { IconButton } from '@mui/material';
 import Drawer from 'react-modern-drawer';
 
-import { Container, Hamburger, ScrollToTop } from '@/components/common';
+import { Container, Hamburger } from '@/components/common';
 import { Navigation } from '@/components/layout';
 import { BREAK_POINTS } from '@/constants/common';
 import { useWindowSize } from '@/hooks';
@@ -98,7 +98,6 @@ const HeaderRow = React.memo(
             </div>
           </Link>
 
-          <ScrollToTop />
           {/* モバイル・タブレットの場合はハンバーガーメニューを表示 */}
           {width >= BREAK_POINTS.SM ? (
             <Navigation />

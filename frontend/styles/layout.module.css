@@ -183,3 +183,28 @@ body:has([id='3d-page-header']) .footer {
     min-height: 44px;
   }
 }
+
+/* 全画面の製品ビューアでも、操作部を隠さずにSNSと著作権表示を残す。 */
+body:has([data-product-tour]) .footer_row {
+  flex-direction: row;
+  min-height: 48px;
+  gap: 10px;
+  justify-content: space-between;
+}
+body:has([data-product-tour]) .sns {
+  gap: clamp(0px, 1vw, 16px);
+}
+body:has([data-product-tour]) .sns a {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+body:has([data-product-tour]) .sns img {
+  width: 24px;
+  height: 24px;
+}
+body:has([data-product-tour]) .copyright p {
+  font-size: clamp(10px, 2.7vw, 13px);
+  margin: 0;
+}

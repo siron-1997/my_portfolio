@@ -13,6 +13,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '/contact',
     '/works/rc-plane-2',
     '/works/symphony',
+    '/works/3d/ar400',
+    '/works/ar400',
+    '/works/3d/rc_plane',
   ]);
   for (const { slug } of await readWorks()) {
     if (/^3d\/[A-Za-z0-9_-]+$/.test(slug)) paths.add('/works/' + slug);
