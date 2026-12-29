@@ -61,7 +61,7 @@ main:has(.about),
   overflow: hidden;
   border-radius: 50%;
 }
-/* 元画像の (20,0) から 430px 四方を、円の大きさに合わせて拡縮する。 */
+/* 元画像の一辺を460としたときの (20,0) から430四方を、円の大きさに合わせて拡縮する。 */
 .portrait img {
   display: block;
   width: calc(100% * 460 / 430);
