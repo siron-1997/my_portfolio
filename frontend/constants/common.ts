@@ -50,7 +50,6 @@ export const SITE_MAP: SiteMapItem[] = [
 ];
 
 export const CLOSE_ICON_PATH = '/icons/close.svg';
-export const HAMBURGER_ICON_PATH = '/icons/hamburger.svg';
 
 /** DRACO デコーダーの配置パス */
 export const DRACO_DECODER_PATH = '/draco/' as const;
@@ -58,7 +57,7 @@ export const DRACO_DECODER_PATH = '/draco/' as const;
 /**  SNSリスト */
 export const SNS_LIST: Sns[] = [
   {
-    imageFilePath: '/icons/twitter_sns_48x48.svg',
+    imageFilePath: '/icons/x.svg',
     alt: 'X',
     href: 'https://twitter.com/Jsiron2029',
   },

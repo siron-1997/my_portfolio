@@ -1,115 +1,107 @@
 'use client';
 
-import 'react-modern-drawer/dist/index.css';
-
-import React, { type JSX, useCallback, useEffect, useState } from 'react';
+import { type KeyboardEvent, useLayoutEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 
-import { Close } from '@mui/icons-material';
-import { IconButton } from '@mui/material';
-import Drawer from 'react-modern-drawer';
-
-import { Container, Hamburger } from '@/components/common';
-import { Navigation } from '@/components/layout';
-import { BREAK_POINTS } from '@/constants/common';
-import { useWindowSize } from '@/hooks';
 import s from '@/styles/layout.module.css';
 
-const Header = (): JSX.Element => {
-  /** ドロワーの開閉状態 */
-  const [isOpen, setIsOpen] = useState<boolean>(false);
+import Navigation from './Navigation';
+import Ring from './Ring';
+import SiteInfo from './SiteInfo';
 
-  /** ウィンドウ幅を取得 */
-  const { width } = useWindowSize();
+export default function Header() {
+  const path = usePathname();
+  const [open, setOpen] = useState(false);
+  const header = useRef<HTMLElement>(null);
+  const toggle = useRef<HTMLButtonElement>(null);
 
-  /** ドロワーの開閉を切り替える */
-  const toggleDrawer = useCallback((): void => {
-    setIsOpen((prevState) => !prevState);
-  }, []);
+  function close() {
+    setOpen(false);
+  }
 
-  /** ドロワーを閉じる */
-  const closeDrawer = useCallback((): void => {
-    setIsOpen(false);
-  }, []);
+  function dismiss() {
+    close();
+    toggle.current?.focus({ preventScroll: true });
+  }
 
-  useEffect(() => {
-    const desktop = window.matchMedia('(min-width: ' + BREAK_POINTS.SM + 'px)');
-    const onChange = () => {
-      if (desktop.matches) closeDrawer();
+  useLayoutEffect(() => {
+    if (!open) return;
+    const desktop = matchMedia('(min-width: 768px)');
+    const panel = header.current?.querySelector('#site-menu');
+    const background = document.querySelectorAll<HTMLElement>(
+      'body > :is(main, footer):not([inert])',
+    );
+    background.forEach((element) => {
+      element.inert = true;
+    });
+    panel?.scrollTo(0, 0);
+    panel
+      ?.querySelector<HTMLAnchorElement>('nav a')
+      ?.focus({ preventScroll: true });
+    desktop.addEventListener('change', close);
+    window.addEventListener('popstate', close);
+    return () => {
+      desktop.removeEventListener('change', close);
+      window.removeEventListener('popstate', close);
+      background.forEach((element) => {
+        element.inert = false;
+      });
     };
-    desktop.addEventListener('change', onChange);
-    return () => desktop.removeEventListener('change', onChange);
-  }, [closeDrawer]);
+  }, [open]);
+
+  function handleKey(event: KeyboardEvent<HTMLElement>) {
+    if (!open) return;
+    // 3Dビューアなど、背面のキーボード操作に渡さない。
+    event.stopPropagation();
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      dismiss();
+    } else if (event.key === 'Tab') {
+      const links = event.currentTarget.querySelectorAll('a');
+      const first = links[0];
+      const last = links[links.length - 1];
+      if (event.shiftKey ? event.target === first : event.target === last) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      }
+    }
+  }
 
   return (
-    <header className={s.header}>
-      <HeaderRow isOpen={isOpen} width={width} toggleDrawer={toggleDrawer} />
-
-      <Drawer
-        open={isOpen}
-        onClose={closeDrawer}
-        direction="right"
-        size={width >= BREAK_POINTS.XS ? 400 : 300}
-        lockBackgroundScroll={true}
-        customIdSuffix="drawer"
-      >
-        <div className={s.drawer_header}>
-          <IconButton aria-label="メニューを閉じる" onClick={closeDrawer}>
-            <Close
-              sx={{
-                width: 33,
-                height: 33,
-                color: 'var(--navigation)',
-              }}
-            />
-          </IconButton>
+    <header
+      ref={header}
+      className={s.header}
+      data-open={open}
+      onKeyDown={handleKey}
+    >
+      <div className={s.bar}>
+        <Link
+          className={s.logo}
+          href="/"
+          aria-label="Junpei Oue ホーム"
+          onNavigate={close}
+        >
+          <Image src="/icons/logo.svg" alt="" width={150} height={30} preload />
+        </Link>
+        <button
+          ref={toggle}
+          type="button"
+          className={s.toggle}
+          aria-label={open ? 'メニューを閉じる' : 'メニューを開く'}
+          aria-expanded={open}
+          aria-controls="site-menu"
+          onClick={open ? dismiss : () => setOpen(true)}
+        >
+          <Ring />
+          <span aria-hidden="true" />
+        </button>
+        <div id="site-menu" className={s.menu}>
+          <Navigation path={path} onNavigate={close} />
+          <SiteInfo />
         </div>
-        <Navigation closeDrawer={closeDrawer} />
-      </Drawer>
+      </div>
     </header>
   );
-};
-
-type HeaderRowProps = {
-  isOpen: boolean;
-  /** ウィンドウ幅 */
-  width: number;
-
-  /** ドロワーの開閉を切り替える関数 */
-  toggleDrawer: () => void;
-};
-
-const HeaderRow = React.memo(
-  ({ width, toggleDrawer, isOpen }: HeaderRowProps): JSX.Element => {
-    return (
-      <Container>
-        <div className={s.header_row} inert={isOpen}>
-          {/* ロゴ */}
-          <Link href="/">
-            <div className={s.logo}>
-              <Image
-                src="/icons/logo.svg"
-                alt="Logo"
-                priority
-                quality={1}
-                fill
-              />
-            </div>
-          </Link>
-
-          {/* モバイル・タブレットの場合はハンバーガーメニューを表示 */}
-          {width >= BREAK_POINTS.SM ? (
-            <Navigation />
-          ) : (
-            <Hamburger onOpen={toggleDrawer} />
-          )}
-        </div>
-      </Container>
-    );
-  },
-);
-
-HeaderRow.displayName = 'HeaderRow';
-
-export default Header;
+}
