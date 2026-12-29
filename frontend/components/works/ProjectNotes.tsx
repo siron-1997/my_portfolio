@@ -4,12 +4,43 @@ import Link from 'next/link';
 import s from '@/styles/notes.module.css';
 
 const notes = {
+  polarizer: {
+    title: 'AR400 Polarizer Mount',
+    label: 'Interactive model',
+    english:
+      'Explore the five layers of a magnetic polarizer mount for the AR400 ring flash. Drag the divider to compare a simulated reflection with and without polarization. You can also disassemble the mount, attach it to the flash and inspect it from any angle.',
+    image: '/images/ar400.webp',
+    alt: '枠と透明な板の間に偏光フィルムを収める5層構造',
+    lead: '壺の模様に重なる、白い輪の映り込み。偏光フィルターで写り方がどう変わるかを、同じ構図で見比べられます。',
+    action: '3Dモデルを操作する',
+    href: '/works/3d/ar400',
+    tools: 'Blender / Three.js / Next.js',
+    role: '偏光フィルターの3D表現・分解と装着のアニメーション・比較ビューアの実装',
+    sections: [
+      [
+        '模様と映り込みを見比べる',
+        '壺の赤と緑の帯を横切るように、左右の比較線を動かしてみてください。同じ模様の上で反射が変わる様子を追えます。比較画像は実写素材をもとに、フィルターの効果をCGで再現したものです。',
+      ],
+      [
+        '光の向きを見せる',
+        'リングフラッシュの前に置いたフィルムと、カメラのレンズ側で回す偏光板を分けて描きました。色の違う波は、光の揺れる向きを説明するための模式図です。レンズ側の板を回すと、左上の小さな像も変わります。',
+      ],
+      [
+        '薄いフィルムを支える',
+        '厚さ0.2mmの偏光フィルムを、1mmのアクリル板2枚で挟み、さらに前後の枠で支えます。5層を一枚ずつ離し、縁に寄ることで、完成すると見えにくい厚みの差を示しました。',
+      ],
+      [
+        '磁石で着脱する',
+        '枠の裏には、ねじで固定した8個の磁石があります。本体まで残り約1cmになると、最後は短い動きで吸い付くようにしました。最終シーンでは「分解」と「付ける」を切り替えて、枠の裏側からも確かめられます。',
+      ],
+    ],
+  },
   plane: {
     title: 'RC Plane 2',
     label: 'Interactive model',
     english:
-      'Rotate the aircraft to inspect its wing profile. In Controls, select the landing gear or ailerons to see how each part moves. Use the arrow keys to rotate, Home to reset and Escape to exit.',
-    image: '/test/images/rc_plane.png',
+      'Scroll through one flight, from takeoff to landing, to see how the landing gear, control surfaces and lights work. At the end, use the buttons to move each part yourself, or drag to turn the aircraft.',
+    image: '/images/rc-plane-2.webp',
     alt: 'RC Plane 2 の機体',
     lead: '飛行機はどうやって傾くのか。機体を一周したら、翼の後ろで動く小さな板に注目してください。',
     action: '3Dモデルを操作する',
@@ -23,15 +54,15 @@ const notes = {
       ],
       [
         '動きを部品ごとに分ける',
-        'Blenderで左右のエルロンや脚を別々に動かせるようにし、動きと機体の形をひとつのGLBファイルにまとめました。ブラウザでは、選んだ部位に対応するアニメーションをThree.jsで再生します。',
+        'Blenderで左右のエルロンや脚を別々に動かせるようにし、動きと機体の形をひとつのGLBファイルにまとめました。ブラウザでは、スクロールした量に合わせてThree.jsで脚と舵を動かします。',
       ],
       [
-        '視点もモデルに収める',
-        '機体のどこをどの角度から見せるかは、モデルの中でカメラと注視点を配置して決めました。画面幅に応じて構図を選び、部位を切り替えるときは機体を見ながらカメラを移動させます。',
+        '1回の飛行として見せる',
+        '離陸、旋回、夜の飛行、着陸の順に場面を並べ、脚も舵も灯火も、飛行の中で使う場面で見せています。先に舵だけを動かし、少し遅れて機体を傾けるので、どの舵が何をするのかを目で追えます。',
       ],
       [
         '全体と細部を行き来する',
-        'Startで自由に回転させ、Endで元の画面に戻ります。さらに下のControlsでは、灯火、エルロン、着陸装置、エレベーター、ラダーの5か所を選べます。左右の翼が逆向きに動く様子を見比べてみてください。',
+        '最後の「動かして見る」では、脚、3方向の舵、灯火をボタンで動かせます。「自由に回す」を押すと、ドラッグで好きな角度から眺められます。左右の翼が逆向きに動く様子を見比べてみてください。',
       ],
     ],
   },
@@ -126,10 +157,10 @@ export default function ProjectNotes({
         </Link>
         <Link
           className={s.noteLink}
-          href={project === 'sky' ? '/works/rc-plane-2' : '/works/symphony'}
+          href={project === 'plane' ? '/works/symphony' : '/works/rc-plane-2'}
         >
           {project === 'sky' ? '前の作品' : '次の作品'}　
-          {project === 'sky' ? 'RC Plane 2' : 'Symphony'} ↗
+          {project === 'plane' ? 'Symphony' : 'RC Plane 2'} ↗
         </Link>
       </footer>
     </article>

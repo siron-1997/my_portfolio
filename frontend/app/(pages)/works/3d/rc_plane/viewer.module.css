@@ -1,0 +1,235 @@
+.track {
+  background: #000;
+  color: #fff;
+}
+.stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
+  background: #000;
+}
+.stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.stage canvas[data-free='true'] {
+  cursor: grab;
+  touch-action: none;
+}
+.stage canvas[data-free='true']:active {
+  cursor: grabbing;
+}
+.stage [data-from] {
+  visibility: hidden;
+  opacity: 0;
+}
+.stage .title[data-from='-1'] {
+  visibility: visible;
+  opacity: 1;
+}
+
+/* 尾翼の先が文字の下端に重なる高さ */
+.title {
+  position: absolute;
+  top: calc(50% - min(4.3vw, 7.6svh));
+  left: 0;
+  width: 100%;
+  text-align: center;
+  pointer-events: none;
+  transform: translateY(-100%);
+}
+.title h1 {
+  margin: 0;
+  font-size: min(13vw, 23svh);
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+  opacity: 0;
+}
+.copy {
+  position: absolute;
+  top: 50%;
+  left: 5vw;
+  width: min(31vw, 560px);
+  text-shadow:
+    0 0 20px #000,
+    0 0 6px #000a;
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+.copy[data-place='low'] {
+  top: auto;
+  bottom: 13svh;
+  width: min(60vw, 900px);
+  transform: none;
+}
+.copy[data-place='high'] {
+  top: max(17svh, 80px);
+  width: min(27vw, 520px);
+  transform: none;
+}
+.copy h2 {
+  margin: 0;
+  font-size: clamp(26px, 3.4vw, 58px);
+  line-height: 1.35;
+  text-wrap: balance;
+  word-break: auto-phrase;
+}
+.copy p {
+  margin: 1.1em 0 0;
+  font-size: clamp(14px, 1.25vw, 20px);
+  line-height: 1.85;
+  word-break: auto-phrase;
+}
+
+.arrows {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.arrows polyline {
+  fill: none;
+  stroke: #ff5a68;
+  stroke-width: 3;
+  opacity: 0;
+}
+.arrows marker path {
+  fill: #ff5a68;
+}
+.label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  font-size: clamp(12px, 1.2vw, 18px);
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-shadow:
+    0 0 10px #000,
+    0 0 3px #000;
+  pointer-events: none;
+  opacity: 0;
+}
+.label[data-tone='red'] {
+  color: #ff6b76;
+}
+.label[data-tone='green'] {
+  color: #4dffa0;
+}
+/* 縦長の画面は、機体を上、文章を下に置く */
+@media (max-aspect-ratio: 11/10) {
+  .stage::after {
+    position: absolute;
+    inset: 50% 0 0;
+    pointer-events: none;
+    content: '';
+    background: linear-gradient(transparent, #000b 62%);
+  }
+  .stage > :not(canvas, .title) {
+    z-index: 1;
+  }
+  .copy,
+  .copy[data-place] {
+    top: auto;
+    right: 6vw;
+    bottom: 12svh;
+    left: 6vw;
+    width: auto;
+    transform: none;
+  }
+  .copy h2 {
+    font-size: clamp(22px, 6.4vw, 40px);
+  }
+  .copy p {
+    margin-top: 0.7em;
+  }
+  .title {
+    top: 56%;
+    transform: none;
+  }
+  .title h1 {
+    font-size: 15vw;
+  }
+  .label {
+    font-size: 12px;
+  }
+  .arrows polyline {
+    stroke-width: 2.4;
+  }
+}
+body:has(.track) {
+  overflow-x: clip;
+}
+
+@media (max-height: 520px) and (min-aspect-ratio: 11/10) {
+  .copy h2 {
+    font-size: clamp(18px, 5.8svh, 26px);
+  }
+  .copy p {
+    font-size: 13px;
+    line-height: 1.45;
+    margin-top: 6px;
+  }
+}
+
+.stage [data-label] {
+  visibility: hidden;
+}
+.note {
+  position: absolute;
+  right: var(--edge);
+  bottom: calc(var(--space) + 9px);
+  font-size: clamp(11px, 0.9vw, 14px);
+  line-height: 1.4;
+  text-shadow:
+    0 1px 4px #000,
+    0 1px 9px #000;
+  color: #f2f3f5;
+  pointer-events: none;
+}
+.copy[data-place='low'] {
+  bottom: calc(var(--space) + clamp(14px, 4svh, 68px));
+}
+@media (max-aspect-ratio: 11/10) {
+  .copy,
+  .copy[data-place],
+  .copy[data-place='low'] {
+    bottom: calc(var(--space) + clamp(36px, 6svh, 76px));
+  }
+}
+@media (min-aspect-ratio: 11/10) and (max-height: 520px) {
+  .copy[data-place='low'] {
+    bottom: calc(var(--space) + 21px);
+    width: 55vw;
+  }
+  .note {
+    bottom: calc(var(--space) + 5px);
+    font-size: 10px;
+  }
+}
+
+@media (max-height: 520px) and (min-aspect-ratio: 11/10) {
+  .title h1 {
+    font-size: min(12vw, 18svh);
+  }
+  .label[data-label='1'] {
+    margin-left: -93px;
+    margin-top: 31px;
+  }
+  .label[data-label='0'] {
+    margin-top: -6px;
+  }
+  .label {
+    background: #04090ec2;
+    text-shadow: none;
+    padding: 1px 3px;
+  }
+  .note {
+    background: #04090ec2;
+  }
+}

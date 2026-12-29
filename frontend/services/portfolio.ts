@@ -23,7 +23,7 @@ const symphony: WorkCard = {
 };
 
 const planeDescription =
-  'コンセプトRC飛行機を、翼の動きや着陸装置の仕組みまで観察できる3Dモデルにしました。';
+  '翼と胴体がつながるコンセプトRC機。脚を格納し、舵を動かして機体が傾く仕組みを試せます。';
 
 const parts = new Map([
   [
@@ -63,6 +63,11 @@ export function portfolioCards(
     work.slug === '3d/rc_plane'
       ? {
           ...work,
+          image_url:
+            work.image_url?.endsWith('/rc_plane.png') ||
+            work.image_url?.endsWith('/rc_plane')
+              ? '/images/rc-plane-2.webp'
+              : work.image_url,
           description: publishedCopy(work.description, planeDescription),
           alternative_text:
             !work.alternative_text || work.alternative_text === 'rc_plane'
@@ -72,6 +77,20 @@ export function portfolioCards(
       : work,
   );
   if (!cards.some((card) => card.slug === symphony.slug)) cards.push(symphony);
+  if (!cards.some((card) => card.slug === '3d/ar400')) {
+    cards.splice(1, 0, {
+      title: 'AR400 Polarizer Mount',
+      description:
+        '磁石で着脱できる偏光フィルター。撮影時の映り込みの変化を、同じ構図で見比べられます。',
+      slug: '3d/ar400',
+      image_url: '/images/ar400.webp',
+      alternative_text:
+        '枠とアクリル板、偏光フィルムを5層に分けたAR400用フィルター',
+      category_key:
+        works.find((item) => item.slug.startsWith('3d/'))?.category_key ?? '3d',
+      category_name: '3D',
+    });
+  }
   return cards.slice(0, limit);
 }
 

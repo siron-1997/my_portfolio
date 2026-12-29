@@ -58,6 +58,24 @@ test('keep published CMS fields and other projects intact', () => {
 
 test('keep Symphony discoverable without duplicate cards and respect the home limit', () => {
   expect(portfolioCards([])[0].slug).toBe('symphony');
-  expect(portfolioCards([{ ...plane, slug: 'symphony' }])).toHaveLength(1);
+  expect(
+    portfolioCards([{ ...plane, slug: 'symphony' }]).map((card) => card.slug),
+  ).toEqual(['symphony', '3d/ar400']);
   expect(portfolioCards([plane], 1)).toHaveLength(1);
+});
+
+test('AR400 appears once on Home and Works and uses the existing 3D filter', () => {
+  const works = [plane, { ...plane, slug: '3d/other' }];
+  const cards = portfolioCards(works, 3);
+  expect(cards[1]).toMatchObject({
+    slug: '3d/ar400',
+    category_key: plane.category_key,
+    image_url: '/images/ar400.webp',
+  });
+  const published = { ...plane, slug: '3d/ar400', title: 'AR400' };
+  expect(
+    portfolioCards([...works, published]).filter(
+      (card) => card.slug === published.slug,
+    ),
+  ).toEqual([published]);
 });

@@ -1,0 +1,548 @@
+.track {
+  background: #000;
+  color: #fff;
+}
+.stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
+  background: #000;
+}
+.stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.stage canvas[data-free='true'] {
+  cursor: grab;
+  touch-action: none;
+}
+.stage canvas[data-free='true']:active {
+  cursor: grabbing;
+}
+.stage [data-from] {
+  visibility: hidden;
+  opacity: 0;
+}
+.stage .title[data-from='-1'] {
+  visibility: visible;
+  opacity: 1;
+}
+
+/* 文章は画面の左。low は波や写真を避けて下に置く */
+.copy {
+  position: absolute;
+  top: 50%;
+  left: 5vw;
+  width: min(31vw, 560px);
+  text-shadow:
+    0 0 20px #000,
+    0 0 6px #000a;
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+.copy[data-place='low'] {
+  top: auto;
+  bottom: 13svh;
+  width: min(60vw, 900px);
+  transform: none;
+}
+@media (min-aspect-ratio: 11/10) and (min-height: 521px) {
+  .copy[data-place='high'] {
+    top: max(17svh, 80px);
+    width: min(27vw, 520px);
+    transform: none;
+  }
+}
+.copy h2 {
+  margin: 0;
+  font-size: clamp(26px, 3.4vw, 58px);
+  line-height: 1.35;
+  text-wrap: balance;
+  word-break: auto-phrase;
+}
+.copy p {
+  margin: 1.1em 0 0;
+  font-size: clamp(14px, 1.25vw, 20px);
+  line-height: 1.85;
+  word-break: auto-phrase;
+}
+
+/* 題名はフィルターの穴の中 */
+.title {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 40svh;
+  text-align: center;
+  text-shadow: 0 0 20px #000;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+}
+.title :is(h1, h2) {
+  margin: 0;
+  font-size: min(7.1svh, 9vw, calc((100svh - 122px) * 0.084));
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.15;
+}
+.title h1 small {
+  display: block;
+  margin-bottom: 0.3em;
+  font-size: 0.5em;
+  letter-spacing: 0.015em;
+}
+.title p {
+  margin: 12px 0 0;
+  font-size: 13px;
+}
+
+.label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  font-size: clamp(12px, 1.2vw, 18px);
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+}
+/* 位置は scene.ts が決める。線の下端がその位置に来る */
+.leader {
+  position: absolute;
+  top: calc(100% + 5px);
+  left: calc(50% - 4px);
+  height: max(0px, calc(var(--rise) - 6px));
+  overflow: visible;
+  opacity: 0.8;
+}
+.label {
+  --rise: 32px;
+}
+.stage .label {
+  margin: calc(-1 * var(--rise) - 1.2em) 0 0;
+  text-shadow:
+    0 0 10px #000,
+    0 0 3px #000;
+}
+.stage .tall {
+  --rise: 58px;
+}
+.gold {
+  color: #ffc46b;
+}
+.green {
+  color: #8ff0cc;
+}
+.stage :is(.gold, .green) .leader {
+  display: none;
+}
+.label[data-turn]:not([data-turn=''])::after {
+  content: '　' attr(data-turn) '°回す';
+}
+
+.eye {
+  position: absolute;
+  top: 13svh;
+  left: 3vw;
+  width: min(20vw, 34svh);
+  margin: 0;
+  text-align: center;
+  pointer-events: none;
+}
+.eye figcaption {
+  margin-bottom: 8px;
+  font-size: clamp(12px, 1.2vw, 18px);
+}
+.eye div {
+  position: relative;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: 2px solid #cfe0ff;
+  border-radius: 50%;
+  box-shadow: 0 0 34px #5b86d855;
+}
+.eye div::before,
+.eye div::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+  background: url('/images/ar400/without.jpg') 47% 38% / auto 122%;
+}
+.eye div::after {
+  background-image: url('/images/ar400/with.jpg');
+  opacity: var(--clear, 0);
+}
+
+/* 縦長の画面は、フィルターを上、文章を下に置く */
+@media (max-aspect-ratio: 11/10) {
+  .stage::after {
+    position: absolute;
+    inset: 50% 0 0;
+    pointer-events: none;
+    content: '';
+    background: linear-gradient(transparent, #000b 62%);
+  }
+  .stage > :not(canvas) {
+    z-index: 1;
+  }
+  .copy,
+  .copy[data-place='low'] {
+    top: auto;
+    right: 6vw;
+    bottom: 12svh;
+    left: 6vw;
+    width: auto;
+    transform: none;
+  }
+  .copy h2 {
+    font-size: clamp(22px, 6.4vw, 40px);
+  }
+  .copy p {
+    margin-top: 0.7em;
+  }
+  .title {
+    top: max(35%, calc(79px + min(31svh, 48vw)));
+    width: 46vw;
+  }
+  .title :is(h1, h2) {
+    font-size: 7.4vw;
+  }
+  .eye {
+    width: 27vw;
+  }
+  .label {
+    font-size: 11px;
+  }
+  .stage .green {
+    --rise: -10px;
+  }
+  .stage .gold {
+    --rise: 40px;
+  }
+}
+@media (max-width: 360px) {
+  .stage .label[data-label='thickFilm'] {
+    --rise: 52px;
+  }
+  .copy,
+  .copy[data-place='low'] {
+    bottom: 14svh;
+  }
+  .copy p {
+    font-size: 13px;
+    line-height: 1.6;
+  }
+}
+@media (max-height: 520px) {
+  .stage .label {
+    --rise: 18px;
+    font-size: 11px;
+  }
+  .stage .tall {
+    --rise: 39px;
+  }
+  .stage .green {
+    --rise: -10px;
+  }
+  .stage .label[data-label='plate'] {
+    --rise: 25px;
+  }
+  .stage .label[data-label='thickFilm'] {
+    --rise: 38px;
+  }
+  .eye {
+    top: 73px;
+    width: min(18vw, 26svh);
+  }
+  .eye figcaption {
+    font-size: 11px;
+    margin-bottom: 4px;
+  }
+  .copy h2 {
+    font-size: clamp(19px, 5.8svh, 28px);
+  }
+  .copy p {
+    font-size: 13px;
+    margin-top: 6px;
+    line-height: 1.5;
+  }
+  .copy[data-place='low'] {
+    bottom: 16svh;
+  }
+}
+body:has(.track) {
+  overflow-x: clip;
+}
+
+.split {
+  --x: var(--manual, var(--wipe, 50%));
+  --base: calc(var(--space) + 12px);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.without,
+.with,
+.split::after,
+.split b {
+  position: absolute;
+  inset: 0;
+}
+.without,
+.with {
+  background: url('/images/ar400/without.jpg') 48% 50% / cover;
+}
+.with {
+  background-image: url('/images/ar400/with.jpg');
+  clip-path: inset(0 0 0 var(--x));
+}
+.split::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 var(--space);
+  background: linear-gradient(transparent 60%, #03060dbd);
+  z-index: 1;
+}
+.split input {
+  appearance: none;
+  -webkit-appearance: none;
+  margin: 0;
+  padding: 0;
+  background: none;
+  cursor: ew-resize;
+  pointer-events: auto;
+  touch-action: pan-y;
+  position: absolute;
+  top: 70px;
+  bottom: calc(var(--base) + 90px);
+  width: 100%;
+  left: 0;
+  z-index: 2;
+  outline: none;
+}
+.split input::-webkit-slider-thumb {
+  appearance: none;
+  width: 1px;
+  height: 44px;
+}
+.split input::-moz-range-thumb {
+  width: 1px;
+  height: 44px;
+  border: 0;
+  background: none;
+}
+.split i {
+  position: absolute;
+  top: 0;
+  bottom: var(--space);
+  left: var(--x);
+  width: 2px;
+  background: #fff;
+  transform: translateX(-1px);
+  box-shadow: 0 0 8px #0005;
+}
+.split i svg {
+  position: absolute;
+  top: 50%;
+  left: 1px;
+  transform: translate(-50%, -50%);
+  color: white;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  background: #090f18bb;
+  box-shadow: 0 1px 14px #0006;
+  box-sizing: content-box;
+}
+.split input:focus-visible + i svg {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+.choices {
+  position: absolute;
+  bottom: calc(var(--base) + 30px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  background: #0b1018df;
+  border: 1px solid #fff5;
+  border-radius: 8px;
+  padding: 3px;
+  white-space: nowrap;
+  pointer-events: auto;
+  z-index: 2;
+}
+.stage .choices button {
+  padding: 0 16px;
+  min-height: 42px;
+  font-size: clamp(13px, 1vw, 17px);
+  font-weight: 600;
+  border-radius: 5px;
+}
+.split[data-mode='without'] .choices button:first-child,
+.split[data-mode='split'] .choices button:nth-child(2),
+.split[data-mode='with'] .choices button:last-child {
+  background: #ffffff19;
+  color: var(--accent);
+}
+.stage .choices button:hover,
+.stage .choices button:focus-visible {
+  background: var(--accent);
+  color: #080e1b;
+}
+.split small,
+.help {
+  position: absolute;
+  bottom: var(--base);
+  line-height: 1.4;
+  text-shadow: 0 1px 6px #000;
+  font-size: clamp(12px, 1vw, 16px);
+  z-index: 1;
+}
+.split small {
+  right: var(--edge);
+}
+.help {
+  left: var(--edge);
+}
+.split::after {
+  content: '';
+  background: #000;
+  opacity: var(--dark, 0);
+  z-index: 3;
+}
+.split b {
+  background: #fff6e6;
+  opacity: var(--flash, 0);
+  z-index: 3;
+}
+@media (max-width: 720px) {
+  .help {
+    bottom: calc(var(--base) + 89px);
+    width: 100%;
+    left: 0;
+    text-align: center;
+    font-size: 12px;
+  }
+  .split small {
+    left: 0;
+    text-align: center;
+    width: 100%;
+    font-size: 11px;
+  }
+  .stage .choices button {
+    padding: 0 clamp(6px, 2.4vw, 14px);
+    font-size: clamp(12px, 3.3vw, 14px);
+  }
+}
+@media (max-height: 520px) {
+  .help {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  .split {
+    --base: calc(var(--space) + 5px);
+  }
+  .choices {
+    bottom: calc(var(--base) + 20px);
+  }
+  .split small {
+    width: 100%;
+    left: 0;
+    text-align: center;
+    font-size: 11px;
+  }
+  .stage .choices button {
+    min-height: 36px;
+    font-size: 12px;
+  }
+  .split input {
+    bottom: calc(var(--base) + 64px);
+  }
+  .split i svg {
+    top: 46%;
+  }
+}
+
+.stage [data-label] {
+  visibility: hidden;
+}
+.note {
+  position: absolute;
+  right: var(--edge);
+  bottom: calc(var(--space) + 9px);
+  font-size: clamp(11px, 0.9vw, 14px);
+  line-height: 1.4;
+  text-shadow:
+    0 1px 4px #000,
+    0 1px 9px #000;
+  color: #f2f3f5;
+  pointer-events: none;
+}
+.copy[data-place='low'] {
+  bottom: calc(var(--space) + clamp(14px, 4svh, 68px));
+}
+@media (max-aspect-ratio: 11/10) {
+  .copy,
+  .copy[data-place],
+  .copy[data-place='low'] {
+    bottom: calc(var(--space) + clamp(36px, 6svh, 76px));
+  }
+}
+@media (min-aspect-ratio: 11/10) and (max-height: 520px) {
+  .copy[data-place='low'] {
+    bottom: calc(var(--space) + 21px);
+    width: 55vw;
+  }
+  .note {
+    bottom: calc(var(--space) + 5px);
+    font-size: 10px;
+  }
+}
+
+@media (max-height: 520px) {
+  .split i svg {
+    top: 64%;
+    width: 26px;
+    height: 26px;
+  }
+}
+
+.split:is([data-mode='without'], [data-mode='with']) i {
+  opacity: 0;
+}
+.split input:focus-visible + i {
+  opacity: 1;
+}
+.split input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+@media (max-height: 520px) and (min-aspect-ratio: 11/10) {
+  .title {
+    width: min(37svh, calc((100svh - 122px) * 0.42));
+  }
+  .stage .green {
+    --rise: 12px;
+    background: #03060ab0;
+  }
+  .stage .label[data-label='upper'],
+  .stage .label[data-label='lower'] {
+    --rise: 6px;
+  }
+  .stage .label[data-label='upper'] {
+    margin-left: -9px;
+  }
+  .stage .label[data-label='lower'] {
+    margin-left: 9px;
+  }
+  .stage .label[data-label='top'],
+  .stage .label[data-label='bottom'] {
+    --rise: 21px;
+  }
+}

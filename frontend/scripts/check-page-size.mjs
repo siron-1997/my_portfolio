@@ -41,6 +41,9 @@ const budgets = {
   '/(pages)/works/rc-plane-2/page': 205,
   '/(pages)/works/symphony/page': 205,
   '/(pages)/works/3d/[slug]/page': 260,
+  '/(pages)/works/3d/rc_plane/page': 205,
+  '/(pages)/works/3d/ar400/page': 205,
+  '/(pages)/works/ar400/page': 205,
 };
 const sizes = new Map();
 for (const [route, budget] of Object.entries(budgets)) {
