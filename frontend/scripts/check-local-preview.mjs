@@ -32,7 +32,9 @@ async function checkContactFocus(page) {
   const focused = (selector) => page.locator(selector + ':focus').waitFor();
   await page.route('**/api/contact', (route) => route.abort());
   await page.goto(base + '/contact');
-  await focused('main h1');
+  // 開いた直後はフォーカスを動かさず、Tabでヘッダーから順に移れること。
+  await page.keyboard.press('Tab');
+  await focused('header a');
   await button('入力内容の確認').click();
   await focused('#contact-name[aria-invalid="true"]');
   await page.locator('#contact-name').fill('テスト');

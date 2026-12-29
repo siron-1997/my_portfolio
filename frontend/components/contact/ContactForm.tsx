@@ -98,11 +98,10 @@ export default function ContactForm({
   const resultTitle = useRef<HTMLHeadingElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const sending = useRef<HTMLDivElement>(null);
-  const previous = useRef<ContactStep | null>(null);
+  const previous = useRef(step);
 
   useLayoutEffect(() => {
     if (previous.current === step) return;
-    const first = previous.current === null;
     previous.current = step;
     if (result) {
       resultTitle.current?.focus();
@@ -112,9 +111,7 @@ export default function ContactForm({
     } else if (step === 'sending') {
       sending.current?.focus();
     } else if (step === 'input') {
-      if (!first) focusName();
-      else if (document.activeElement === document.body)
-        heading.current?.focus({ preventScroll: true });
+      focusName();
     }
   }, [step, result, focusName]);
 
