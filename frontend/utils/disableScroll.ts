@@ -1,6 +1,14 @@
+/** 重なって表示されている読み込み画面の数 */
+let locks = 0;
+/** 最初に止める前の html と body の overflow */
+let previous: [string, string] = ['', ''];
+
 /**
- * ローディング状態に応じてページのスクロールを制御するユーティリティ関数
+ * ローディング中だけページのスクロールを止めるユーティリティ関数
  * useEffect 内で使用し、戻り値をクリーンアップ関数として返すことを想定。
+ *
+ * 終了時は auto を残さず元の値に戻す。html と body の両方に overflow が残ると
+ * body がスクロール領域になり、3D作品の position: sticky が効かなくなる。
  *
  * @param {boolean} isLoading - ローディング中の場合 true
  * @returns {() => void} overflow を元に戻すクリーンアップ関数
@@ -8,23 +16,20 @@
  * useEffect(() => disableScroll(isLoading), [isLoading]);
  */
 const disableScroll = (isLoading: boolean): (() => void) => {
-  const html: HTMLElement = document.documentElement;
-  const body: HTMLElement = document.body;
+  if (!isLoading) return () => {};
 
-  /** ローディング中はスクロールを禁止 */
-  if (isLoading) {
-    html.style.overflow = 'hidden';
-    body.style.overflow = 'hidden';
-    window.scrollTo(0, 0);
-  } else {
-    html.style.overflow = 'auto';
-    body.style.overflow = 'auto';
-  }
+  const html = document.documentElement.style;
+  const body = document.body.style;
 
-  /** クリーンアップ */
+  if (locks === 0) previous = [html.overflow, body.overflow];
+  locks++;
+  html.overflow = body.overflow = 'hidden';
+  window.scrollTo(0, 0);
+
   return () => {
-    html.style.overflow = 'auto';
-    body.style.overflow = 'auto';
+    locks--;
+    // 読み込み画面が次の画面に引き継がれる間は、最後の1つが終わるまで止めておく。
+    if (locks === 0) [html.overflow, body.overflow] = previous;
   };
 };
 
