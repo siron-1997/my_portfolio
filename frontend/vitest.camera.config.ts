@@ -18,6 +18,7 @@ export default defineConfig({
       'tests/planeModel.test.ts',
       'tests/ar400Model.test.ts',
       'tests/productTour.test.ts',
+      'tests/disableScroll.test.ts',
     ],
     environment: 'node',
   },
