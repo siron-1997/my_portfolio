@@ -8,6 +8,7 @@ import {
   CONTACT_PURPOSE,
   contactFormSchema,
   contactSchema,
+  RESULT_MESSAGES,
 } from '@/constants/contact';
 import { prepareInquiry, sendInquiry } from '@/services/contact';
 import {
@@ -35,13 +36,20 @@ const visitor = {
 const ok = { error: null };
 const rejected = { error: { message: 'sample-provider-error' } };
 
-function request(key: string | null = id, data: object = visitor, ip?: string) {
+function request(
+  key: string | null = id,
+  data: object = visitor,
+  ip?: string,
+  site = 'http://localhost',
+  origin: string | null = site,
+) {
   return POST(
-    new NextRequest('http://localhost/api/contact', {
+    new NextRequest(site + '/api/contact', {
       method: 'POST',
       headers: {
         ...(key !== null && { 'Idempotency-Key': key }),
         ...(ip && { 'x-forwarded-for': ip }),
+        ...(origin !== null && { Origin: origin }),
       },
       body: JSON.stringify(data),
     }),
@@ -218,18 +226,73 @@ test('同じ接続元は返信先を変えても制限し、1時間後に解除�
   expect(accept(12, CONTACT_WINDOW_MS)).toBe(true);
 });
 
-test('通知と自動返信のHTMLで名前・アドレス・本文をエスケープする', async () => {
+test('通知のHTMLだけにエスケープした入力内容を含め、自動返信は定型文と署名に限る', async () => {
   send.mockResolvedValue(ok);
-  await request(id, {
+  const input = {
     name: '<A&B>',
     email: 'visitor@example.invalid',
     message: '<a href="x">test</a>',
-  });
+  };
+  await request(id, input);
   expect(send).toHaveBeenCalledTimes(2);
-  for (const [mail] of send.mock.calls) {
-    expect(mail.html).toContain('&lt;A&amp;B&gt;');
-    expect(mail.html).toContain('&lt;a href=&quot;x&quot;&gt;test&lt;/a&gt;');
+  const [[notification], [reply]] = send.mock.calls;
+  expect(notification.replyTo).toBe(input.email);
+  expect(notification.html).toContain('&lt;A&amp;B&gt;');
+  expect(notification.html).toContain(input.email);
+  expect(notification.html).toContain(
+    '&lt;a href=&quot;x&quot;&gt;test&lt;/a&gt;',
+  );
+  for (const value of [
+    ...Object.values(input),
+    '&lt;A&amp;B&gt;',
+    '&lt;a href=',
+  ]) {
+    expect(reply.subject).not.toContain(value);
+    expect(reply.html).not.toContain(value);
   }
+  expect(reply.html.trim().split(/\s*\n\s*/)).toEqual([
+    '<p>お問い合わせいただき、ありがとうございます。</p>',
+    '<p>お問い合わせを受け付けました。</p>',
+    '<p>ご返信は土日祝を除く 1〜2 営業日以内を目安にしております。</p>',
+    '<p>このメールにお心当たりがない場合は、破棄してください。</p>',
+    '<hr/>',
+    '<p>Portfolio owner</p>',
+    `<p>Email: ${owner}</p>`,
+  ]);
+});
+
+test('プレビューを含め送信先と同じOriginだけを許可する', async () => {
+  const preview = 'https://portfolio-preview.example';
+  for (const origin of [
+    null,
+    'null',
+    'http://portfolio-preview.example',
+    preview + ':8443',
+    preview + '.invalid',
+    'https://portfolio.example',
+  ]) {
+    expect(
+      (await request(id, visitor, undefined, preview, origin)).status,
+    ).toBe(403);
+  }
+  expect(send).not.toHaveBeenCalled();
+  send.mockResolvedValue(ok);
+  expect((await request(id, visitor, undefined, preview)).status).toBe(200);
+  expect(send).toHaveBeenCalledTimes(2);
+});
+
+test('429は送信エラーとして扱い、入力内容と再送IDを維持する', async () => {
+  vi.stubGlobal('navigator', { onLine: true });
+  vi.stubGlobal(
+    'fetch',
+    vi.fn().mockResolvedValue(new Response(null, { status: 429 })),
+  );
+  const inquiry = prepareInquiry(visitor);
+  const result = await sendInquiry(inquiry, new AbortController().signal);
+  expect(result).toBe('failure');
+  expect(RESULT_MESSAGES[result].title).toBe('送信エラー');
+  expect(inquiry.values).toStrictEqual(visitor);
+  expect(prepareInquiry(visitor, inquiry).id).toBe(inquiry.id);
 });
 
 test('同意は画面だけの必須項目で、初期状態は未チェック', () => {

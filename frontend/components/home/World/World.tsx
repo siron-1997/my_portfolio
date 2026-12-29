@@ -35,6 +35,7 @@ import { useSceneQuality } from '@/hooks/useSceneQuality';
 import s from '@/styles/home.module.css';
 import { type SceneWeather } from '@/types/api';
 import { type TimePoint } from '@/types/api';
+import { roundWeatherCoordinates } from '@/utils/world/roundWeatherCoordinates';
 
 type Props = {
   /** Canvas の準備状態フラグ */
@@ -98,10 +99,10 @@ const World = React.memo(
         try {
           const res = await axios.post(
             '/api/getCurrentWeather',
-            {
-              latitude: coordinates.latitude,
-              longitude: coordinates.longitude,
-            },
+            roundWeatherCoordinates(
+              coordinates.latitude,
+              coordinates.longitude,
+            ),
             { timeout: 8000, signal },
           );
           /** 取得に成功したとき */
@@ -115,12 +116,12 @@ const World = React.memo(
             setTimePoint(res.data.data.timePoint);
           } else {
             /** 取得に失敗したとき */
-            if (IS_DEV) console.error('API response error:', res.data.message);
+            if (IS_DEV) console.error('Weather API returned an error');
           }
-        } catch (error) {
+        } catch {
           if (signal.aborted) return;
-          /** 取得中にエラーが発生した場合の処理 */
-          if (IS_DEV) console.error('current weather data error', error);
+          // Axios のエラーには送信した座標が含まれる。
+          if (IS_DEV) console.error('Weather request failed');
         }
       },
       [coordinates.latitude, coordinates.longitude],

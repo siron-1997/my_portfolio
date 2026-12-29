@@ -4,7 +4,7 @@ import { Resend } from 'resend';
 
 import { LOG_MESSAGES } from '@/constants/api';
 import { IS_DEV } from '@/constants/common';
-import { contactSchema } from '@/constants/contact';
+import { contactSchema, REPLY_TIME } from '@/constants/contact';
 import { acceptInquiry, CONTACT_WINDOW_MS } from '@/services/contactLimit';
 
 /**
@@ -26,6 +26,16 @@ const inquiryId =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
 export async function POST(request: NextRequest) {
+  /** プレビューも送信先自身の Origin のみ許可する。Next.js はループバックを localhost に正規化する。 */
+  const { nextUrl, headers } = request;
+  const target =
+    nextUrl.hostname === 'localhost'
+      ? `${nextUrl.protocol}//${headers.get('host') ?? nextUrl.host}`
+      : nextUrl.origin;
+  if (headers.get('origin') !== target) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  }
+
   const id = request.headers.get('Idempotency-Key');
   const body: unknown = await request.json().catch(() => null);
   /** 画面を通さない送信も、画面と同じ条件で検証する。 */
@@ -107,16 +117,10 @@ export async function POST(request: NextRequest) {
           from: `${myName} <${fromEmail}>`,
           subject: 'Junpei Oue へのお問い合わせメール',
           html: `
-        <p>${escapeHtml(data.name)} 様</p>
-        <p>お問い合せいただき、ありがとうございます。</p>
-        <p>以下の内容を受け付けました。</p>
-        <p>
-          お名前： ${escapeHtml(data.name)}<br/>
-          メール： ${escapeHtml(data.email)}<br/>
-          メッセージ： ${escapeHtml(data.message)}<br/>
-        </p>
-        <p>サーバートラブルなどにより、メールが正常に送付されないことがあります。</p>
-        <p>その際には ${escapeHtml(myEmail)} にお問い合わせください。</p>
+        <p>お問い合わせいただき、ありがとうございます。</p>
+        <p>お問い合わせを受け付けました。</p>
+        <p>${REPLY_TIME}</p>
+        <p>このメールにお心当たりがない場合は、破棄してください。</p>
         <hr/>
         <p>${escapeHtml(myName)}</p>
         <p>Email: ${escapeHtml(myEmail)}</p>
