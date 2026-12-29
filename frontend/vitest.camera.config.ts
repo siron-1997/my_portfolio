@@ -20,6 +20,7 @@ export default defineConfig({
       'tests/seo.test.ts',
       'tests/notes.test.ts',
       'tests/navigation.test.ts',
+      'tests/logo.test.ts',
       'tests/planeModel.test.ts',
       'tests/ar400Model.test.ts',
       'tests/productTour.test.ts',
