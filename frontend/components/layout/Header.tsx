@@ -1,12 +1,11 @@
 'use client';
 
 import { type KeyboardEvent, useLayoutEffect, useRef, useState } from 'react';
-import Image from 'next/image';
-import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
 import s from '@/styles/layout.module.css';
 
+import Logo from './Logo';
 import Navigation from './Navigation';
 import Ring from './Ring';
 import SiteInfo from './SiteInfo';
@@ -59,9 +58,10 @@ export default function Header() {
       event.preventDefault();
       dismiss();
     } else if (event.key === 'Tab') {
-      const links = event.currentTarget.querySelectorAll('a');
-      const first = links[0];
-      const last = links[links.length - 1];
+      const items =
+        event.currentTarget.querySelectorAll<HTMLElement>('a, button');
+      const first = items[0];
+      const last = items[items.length - 1];
       if (event.shiftKey ? event.target === first : event.target === last) {
         event.preventDefault();
         (event.shiftKey ? last : first).focus();
@@ -77,14 +77,7 @@ export default function Header() {
       onKeyDown={handleKey}
     >
       <div className={s.bar}>
-        <Link
-          className={s.logo}
-          href="/"
-          aria-label="Junpei Oue ホーム"
-          onNavigate={close}
-        >
-          <Image src="/icons/logo.svg" alt="" width={150} height={30} preload />
-        </Link>
+        <Logo home={path === '/'} onNavigate={close} />
         <button
           ref={toggle}
           type="button"

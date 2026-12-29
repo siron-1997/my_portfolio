@@ -35,6 +35,13 @@ body:has([data-product-tour]) .header {
   align-items: center;
   justify-content: space-between;
 }
+.logo {
+  appearance: none;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
 .logo,
 .toggle {
   position: relative;
@@ -43,7 +50,11 @@ body:has([data-product-tour]) .header {
   place-items: center;
   height: 44px;
 }
-.logo img {
+.logo {
+  height: 56px;
+}
+.logo svg {
+  display: block;
   width: 130px;
   height: auto;
 }
@@ -180,7 +191,7 @@ body:has(main [data-loading-visible]) .navigation a[aria-current] .arc {
   .menu .info {
     display: none;
   }
-  .logo img {
+  .logo svg {
     width: 150px;
   }
   .navigation ul {
@@ -455,7 +466,7 @@ body:has(main [data-loading-visible]) .navigation a[aria-current] .arc {
   .bar {
     width: calc(100% - 24px);
   }
-  .logo img {
+  .logo svg {
     width: clamp(78px, 26vw, 130px);
   }
   .header .menu {

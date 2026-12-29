@@ -17,7 +17,7 @@ export const COLOR_PALETTE = {
   navigation: '#00FFFF',
   borderDefault: 'rgba(190, 190, 190, 0.4)',
   borderHover: 'rgba(190, 190, 190, 0.8)',
-  faviconTileColor: '#da532c',
+  faviconTileColor: '#05070b',
   themeColor: '#ffffff',
   borderWhiteSemi: 'rgba(255, 255, 255, 0.5)',
   bgBlackSemi: 'rgb(0, 0, 0, 0.3)',

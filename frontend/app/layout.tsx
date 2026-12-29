@@ -80,25 +80,25 @@ export default function RootLayout({ children }: Readonly<RootLayoutProps>) {
         <link
           rel="apple-touch-icon"
           sizes="180x180"
-          href="/images/favicons/apple-touch-icon.png"
+          href="/images/favicons/apple-touch-icon.png?v=2"
         />
         <link
           rel="icon"
           type="image/png"
           sizes="32x32"
-          href="/images/favicons/favicon-32x32.png"
+          href="/images/favicons/favicon-32x32.png?v=2"
         />
         <link
           rel="icon"
           type="image/png"
           sizes="16x16"
-          href="/images/favicons/favicon-16x16.png"
+          href="/images/favicons/favicon-16x16.png?v=2"
         />
         <link rel="manifest" href="/images/favicons/site.webmanifest" />
         <link
           rel="mask-icon"
-          href="/images/favicons/safari-pinned-tab.svg"
-          color="#5bbad5"
+          href="/images/favicons/safari-pinned-tab.svg?v=2"
+          color="#05070b"
         />
         <meta
           name="msapplication-TileColor"
