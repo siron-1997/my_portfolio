@@ -1,0 +1,23 @@
+name: 公開サイトの動作確認
+on:
+  schedule:
+    - cron: '27 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: frontend/.nvmrc
+      - run: node scripts/check-public-site.mjs
+        env:
+          SITE_URL: ${{ vars.PORTFOLIO_SITE_URL || 'https://my-portfolio-gamma-ten-59.vercel.app' }}

@@ -1,0 +1,45 @@
+name: 管理アプリの検証用ビルド
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: win
+            extension: exe
+          - os: macos-latest
+            target: mac
+            extension: dmg
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    env:
+      STRAPI_TELEMETRY_DISABLED: 'true'
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: frontend/.nvmrc
+      - run: npm install --global pnpm@10.32.1
+      - run: pnpm --dir backend install --frozen-lockfile
+      - run: pnpm --dir backend test:security
+      - run: pnpm --dir backend build
+      - run: pnpm --dir desktop install --frozen-lockfile
+      - run: pnpm --dir desktop test
+      - run: pnpm --dir desktop dist:${{ matrix.target }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: portfolio-editor-${{ matrix.target }}-unsigned
+          path: desktop/dist/*.${{ matrix.extension }}
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
