@@ -31,7 +31,6 @@ type Props = {
   cloudSpeed: number;
   levaStore: ReturnType<typeof useCreateStore>;
   reduced: boolean;
-  onCameraSettledChange: (settled: boolean) => void;
   onInsideRoomChange: (inside: boolean) => void;
 };
 
@@ -100,7 +99,6 @@ export default function RigCamera({
   cloudSpeed,
   levaStore,
   reduced,
-  onCameraSettledChange,
   onInsideRoomChange,
 }: Props) {
   const { scene: source } = useGLTF(
@@ -118,7 +116,6 @@ export default function RigCamera({
     target: 0,
     last: -1,
     inside: false,
-    settled: false,
     seconds: 0,
     drift: 0,
     lightning: lightningState(),
@@ -151,10 +148,6 @@ export default function RigCamera({
         '--room-y',
         -shift * window.innerHeight + 'px',
       );
-      if (state.target < END && state.settled) {
-        state.settled = false;
-        onCameraSettledChange(false);
-      }
       if (state.target !== state.value) invalidate();
     }
     function restore() {
@@ -183,7 +176,7 @@ export default function RigCamera({
       window.removeEventListener('scroll', scroll);
       window.removeEventListener('pageshow', restore);
     };
-  }, [invalidate, gl, stage, size.width, size.height, onCameraSettledChange]);
+  }, [invalidate, gl, stage, size.width, size.height]);
 
   useFrame(({ camera }, delta) => {
     if (!(camera instanceof PerspectiveCamera)) return;
@@ -228,10 +221,9 @@ export default function RigCamera({
         stage.aperture.visible = pose.angle < -0.008;
         stage.sun.lookAt(camera.position);
       }
-      if (state.value === END && !state.settled) {
-        state.settled = true;
-        onCameraSettledChange(true);
-      }
+      // Continue a damped reverse scroll until the forest comes back into
+      // view, even if the wheel has stopped sending events in demand mode.
+      if (inside && state.value !== state.target) invalidate();
     }
     const dt = Math.min(delta, 0.1);
     const stopped = state.inside || reduced;

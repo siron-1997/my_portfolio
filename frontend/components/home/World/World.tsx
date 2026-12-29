@@ -67,8 +67,6 @@ const World = React.memo(
     const [effectiveWeatherData, setEffectiveWeatherData] =
       useState<SceneWeather | null>(null);
 
-    /** 雨の非表示と、スクラブ完了後の連続描画停止は別々に判定する。 */
-    const [cameraSettled, setCameraSettled] = useState(false);
     const [isInsideRoom, setIsInsideRoom] = useState<boolean>(false);
 
     /** 時間帯（デフォルトは夜） */
@@ -158,7 +156,12 @@ const World = React.memo(
 
     const panel = debugPanel();
     const showDebug = IS_DEV && panel !== '0';
-    const frameloop = hidden ? 'never' : cameraSettled ? 'demand' : 'always';
+    // 扉の奥は CSS で描画する。静止中はスクロールや天候の変更時だけ更新する。
+    const frameloop = hidden
+      ? 'never'
+      : reduced || isInsideRoom
+        ? 'demand'
+        : 'always';
     // 位置情報や天気を待たず、既定の空で描画を開始する。
     return (
       <>
@@ -234,7 +237,6 @@ const World = React.memo(
                 latitude={coordinates.latitude}
                 levaStore={levaStore}
                 onEffectiveWeatherDataChange={handleEffectiveWeatherDataChange}
-                onCameraSettledChange={setCameraSettled}
                 onInsideRoomChange={handleInsideRoomChange}
               />
             </Suspense>

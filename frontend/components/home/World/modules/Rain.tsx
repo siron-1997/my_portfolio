@@ -21,7 +21,11 @@ import s from '@/styles/home.module.css';
 import type { SceneWeather } from '@/types/api';
 import { crosswind, rainRate } from '@/utils/world/climate';
 import { drawRain, rainCount, rainField } from '@/utils/world/rain';
-import { windowDropCount, windowDrops } from '@/utils/world/windowDrops';
+import {
+  createBeadShapes,
+  windowDropCount,
+  windowDrops,
+} from '@/utils/world/windowDrops';
 
 type Props = {
   compact: boolean;
@@ -52,6 +56,7 @@ const Rain = memo(function Rain({
   isInsideRoom,
 }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const shapes = useRef<ReturnType<typeof createBeadShapes> | null>(null);
   const { width, height } = useWindowSize();
   const rate = rainRate(currentWeatherData);
   const count = rainCount(rate, width, height, compact);
@@ -123,6 +128,7 @@ const Rain = memo(function Rain({
   }));
   useEffect(() => {
     const canvas = ref.current;
+    if (!amount) shapes.current = null;
     if (!canvas || !visible || !width || !height) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
@@ -131,7 +137,7 @@ const Rain = memo(function Rain({
     canvas.height = Math.round(height * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const drops = rainField(amount, width, height);
-    const lens = windowDrops(width, height, beads);
+    let lens: ReturnType<typeof windowDrops> | undefined;
     const layer = canvas.parentElement!;
     let lastFocus = -1;
     let frame = 0;
@@ -150,8 +156,13 @@ const Rain = memo(function Rain({
         layer.style.setProperty('--glass-focus', String(focus));
       }
       drawRain(ctx!, drops, width, height, options, now / 1000, dt);
-      if (options.glass && focus > 0)
+      if (options.glass && focus > 0) {
+        // Reuse the same 24 sprites across resizes and round trips through
+        // the door. The simulated drops still belong to this viewport.
+        shapes.current ??= createBeadShapes();
+        lens ??= windowDrops(width, height, beads, shapes.current);
         lens(ctx!, dt, options.beadSize, options.wet, options.wind);
+      }
       frame = requestAnimationFrame(draw);
     }
     draw(previous);

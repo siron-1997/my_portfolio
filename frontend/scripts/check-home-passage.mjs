@@ -456,13 +456,21 @@ try {
     }
     assert.deepEqual(errors, []);
   } else if (process.argv.includes('--perf')) {
+    const waitForLoop = (mode) =>
+      page.waitForSelector(`[data-frameloop="${mode}"]`, { timeout: 2500 });
     await page.goto(base + '/');
     await ready();
     await at(0);
     await page.waitForTimeout(1900);
     await save('perf-forest');
+    // Stop in the CSS gradient before the camera reaches the last key.
+    // A small reverse step must wake the scene without another wheel event.
+    await at(1.3);
+    await waitForLoop('demand');
+    await at(1.1);
+    await waitForLoop('always');
     await at(1.46);
-    await page.waitForSelector('[data-frameloop="demand"]', { timeout: 2500 });
+    await waitForLoop('demand');
     await page.waitForTimeout(1000);
     await save('perf-through');
     for (let i = 0; i < 5; i++) {
@@ -471,11 +479,19 @@ try {
     }
     await page.reload();
     await ready();
-    await page.waitForSelector('[data-frameloop="demand"]', { timeout: 2500 });
+    await waitForLoop('demand');
     await at(0);
-    await page.waitForSelector('[data-frameloop="always"]', { timeout: 2500 });
+    await waitForLoop('always');
     await page.waitForTimeout(1500);
     await save('perf-return');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await waitForLoop('demand');
+    await at(1.3);
+    assert.equal(await through(), 1);
+    await at(1.1);
+    await waitForLoop('demand');
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await waitForLoop('always');
     assert.deepEqual(errors, []);
     console.info('Captured r3f-perf. Five reverse crossings passed.');
   } else if (record) {

@@ -25,7 +25,6 @@ type Props = {
   timePoint: TimePoint;
   levaStore: ReturnType<typeof useCreateStore>;
   onEffectiveWeatherDataChange: (value: SceneWeather | null) => void;
-  onCameraSettledChange: (value: boolean) => void;
   onInsideRoomChange: (value: boolean) => void;
 };
 
@@ -62,7 +61,7 @@ export default function Experience({
   timePoint,
   levaStore,
   onEffectiveWeatherDataChange,
-  ...handlers
+  onInsideRoomChange,
 }: Props) {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
@@ -162,7 +161,7 @@ export default function Experience({
       climate={climate}
       cloudSpeed={controls.cloudSpeed ?? 1}
       levaStore={levaStore}
-      {...handlers}
+      onInsideRoomChange={onInsideRoomChange}
     />
   );
 }

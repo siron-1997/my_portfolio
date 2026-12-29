@@ -90,10 +90,20 @@ export function windowDropCount(particles: number, compact: boolean) {
   );
 }
 
-export function windowDrops(width: number, height: number, count: number) {
-  const shapes = Array.from({ length: 6 }, (_, i) =>
+// Optical sprites use fixed pixel dimensions. They are independent of the
+// viewport, the positions of the drops and the current precipitation rate.
+export function createBeadShapes() {
+  return Array.from({ length: 6 }, (_, i) =>
     Array.from({ length: 4 }, (_, j) => beadShape(i, j / 3)),
   );
+}
+
+export function windowDrops(
+  width: number,
+  height: number,
+  count: number,
+  shapes: ReturnType<typeof createBeadShapes>,
+) {
   const scale = Math.min(1.4, Math.max(0.66, height / 810));
   const w = width / scale,
     h = height / scale;
