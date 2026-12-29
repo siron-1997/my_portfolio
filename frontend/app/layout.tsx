@@ -1,7 +1,7 @@
 import '@/styles/globals.css';
 
+import dynamic from 'next/dynamic';
 import localFont from 'next/font/local';
-import Script from 'next/script';
 
 import type { Metadata } from 'next';
 import NextTopLoader from 'nextjs-toploader';
@@ -61,14 +61,18 @@ export const metadata: Metadata = {
   },
 };
 
+const Analytics =
+  process.env.VERCEL_ENV === 'production'
+    ? dynamic(() =>
+        import('@vercel/analytics/next').then((mod) => mod.Analytics),
+      )
+    : null;
+
 type RootLayoutProps = {
   children: React.ReactNode;
 };
 
 export default function RootLayout({ children }: Readonly<RootLayoutProps>) {
-  /** Google Analytics のトラッキングID */
-  const googleAnalyticsId = process.env.NEXT_PUBLIC_GOOGLE_ANALYTICS;
-
   return (
     <html suppressHydrationWarning lang="ja">
       <head>
@@ -101,23 +105,6 @@ export default function RootLayout({ children }: Readonly<RootLayoutProps>) {
           content={COLOR_PALETTE.faviconTileColor}
         />
         <meta name="theme-color" content={COLOR_PALETTE.white} />
-
-        {/* Google Analytics の設定 */}
-        {googleAnalyticsId && /^G-[A-Z0-9]+$/.test(googleAnalyticsId) && (
-          <>
-            <Script
-              async
-              src={`https://www.googletagmanager.com/gtag/js?id=${googleAnalyticsId}`}
-              strategy="afterInteractive"
-            />
-            <Script id="google-analytics" strategy="afterInteractive">
-              {`window.dataLayer = window.dataLayer || [];
-              function gtag(){window.dataLayer.push(arguments);}
-              gtag('js',new Date());
-              gtag('config','${googleAnalyticsId}');`}
-            </Script>
-          </>
-        )}
       </head>
 
       <body suppressHydrationWarning className={roboto.variable}>
@@ -141,6 +128,7 @@ export default function RootLayout({ children }: Readonly<RootLayoutProps>) {
           <main>{children}</main>
           <Footer />
         </ThemeProviderWrapper>
+        {Analytics && <Analytics />}
       </body>
     </html>
   );

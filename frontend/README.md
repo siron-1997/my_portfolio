@@ -15,6 +15,10 @@ frontend ディレクトリで `nvm use` と `pnpm install --frozen-lockfile` �
 
 起動中に別のターミナルから同じディレクトリで `pnpm exec playwright install chromium`（初回のみ）、`pnpm test:preview` を実行すると、3Dの開始条件、キーボード操作、作品へのスキップを再検証できます。
 
+## アクセス解析
+
+Vercel の本番環境（`VERCEL_ENV=production`）でのみ、Cookie を使わない Vercel Web Analytics で訪問数とページビューを計測します。
+
 ## 技術スタック
 
 | パッケージ                           | バージョン | 用途                             |
