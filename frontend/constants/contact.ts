@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
 import { type SectionHeader } from '@/types/common';
-import { type StepStates } from '@/types/contact';
 
 /** セクションの紹介文 */
 export const INTRODUCTION: SectionHeader = {
@@ -13,49 +12,51 @@ export const INTRODUCTION: SectionHeader = {
 export const CONFIRM_MESSAGE =
   'このページを離れようとしています。変更内容は保存されません。';
 
-/** ステップの状態 */
-export const STEP_STATUS: StepStates = {
-  NOT_STARTED: 'not_started',
-  CURRENT: 'current',
-  ERROR: 'error',
-  COMPLETED: 'completed',
+export const REPLY_TIME =
+  'ご返信は土日祝を除く 1〜2 営業日以内を目安にしております。';
+
+const received = {
+  title: '送信完了',
+  description: 'お問い合わせは正常に送信されました。',
 };
 
-/** プログレスバーの各ステップに表示するラベル文言 */
-export const STEP_LABELS = {
-  INPUT: '内容入力',
-  CONFIRM: '内容確認',
-  SEND: '送信',
-  SEND_SUCCESS: '送信完了',
-  SEND_FAILURE: '送信失敗',
-} as const;
-
-/** お問い合わせフォームのボタンラベル */
-export const BUTTON_LABELS = {
-  EDIT: '修正する',
-  SUBMIT: '送信',
-  CHECK_INPUT: '入力内容の確認',
-  BACK_HOME: 'Homeへ戻る',
-} as const;
-
-/** 送信結果のメッセージ */
 export const RESULT_MESSAGES = {
   success: {
-    title: '送信完了',
-    description: 'お問い合わせは正常に送信されました。',
+    ...received,
     notes: [
-      'ご返信は土日祝を除く 1〜2 営業日以内を目安にしております。',
+      REPLY_TIME,
       '迷惑メールフォルダに振り分けられている場合がありますのでご確認ください。',
       'サーバートラブル等でメールが届かない場合は junpei.oue@gmail.com へ直接ご連絡ください。',
     ],
   },
+  partial: {
+    ...received,
+    notes: [
+      '確認メールを送信できませんでしたが、お問い合わせは届いています。',
+      REPLY_TIME,
+    ],
+  },
+  offline: {
+    title: '送信エラー',
+    description: '送信できませんでした。インターネットの接続をご確認ください。',
+    notes: [
+      '入力した内容は残っています。接続が戻ったら、もう一度送信してください。',
+    ],
+  },
   failure: {
     title: '送信エラー',
-    description: '送信に失敗しました。',
+    description: '送信に失敗しました。入力した内容は残っています。',
     notes: [
-      '時間をおいてから再度送信をお試しください。',
-      'ネットワーク接続をご確認のうえ、ページをリロードしてお試しください。',
+      '時間をおいてから、もう一度お試しください。',
       '問題が解決しない場合は junpei.oue@gmail.com へ直接ご連絡ください。',
+    ],
+  },
+  unknown: {
+    title: '送信を確認できません',
+    description: '応答がないため、送信できたか確認できませんでした。',
+    notes: [
+      '確認メールが届いていれば、送信は完了しています。',
+      '届いていない場合は、もう一度送信してください。入力した内容は残っています。',
     ],
   },
 } as const;
@@ -83,9 +84,6 @@ export const contactSchema = z.object({
  * react-hook-form の useForm ジェネリクスに使用する。
  */
 export type ContactFormValues = z.infer<typeof contactSchema>;
-
-/** 送信中画面のタイトル */
-export const SENDING_TITLE = '送信中';
 
 /** お問い合わせフォームの初期値 */
 export const CONTACT_DEFAULT_VALUES: ContactFormValues = {

@@ -1,9 +1,5 @@
-import React, { useReducer } from 'react';
-
-import { zodResolver } from '@hookform/resolvers/zod';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import type { FormState } from 'react-hook-form';
-import { useForm } from 'react-hook-form';
+import { type FieldErrors, useForm } from 'react-hook-form';
 
 import ContactForm from '@/components/contact/ContactForm';
 import {
@@ -11,263 +7,102 @@ import {
   type ContactFormValues,
   contactSchema,
 } from '@/constants/contact';
-import { type ContactFormAction, type FormStep } from '@/types/contact';
+import type { ContactStep } from '@/types/contact';
 
-/**
- * ContactForm コンポーネントの Storybook 定義。
- *
- * お問い合わせページのフォーム本体。
- * INPUT / CONFIRM / RESULT の 3 ステップに応じて
- * 入力フォーム・確認表示・送信結果画面を切り替えて表示する。
- * react-hook-form の register・formState などは
- * render 関数内のラッパーコンポーネントで useForm を使用している。
- */
-const meta = {
-  title: 'Components/Contact/ContactForm',
-  component: ContactForm,
-  decorators: [
-    (Story) =>
-      React.createElement(
-        'div',
-        { style: { width: '480px' } },
-        React.createElement(Story),
-      ),
-  ],
-  parameters: {
-    layout: 'centered',
-    backgrounds: {
-      options: {
-        dark: { name: 'Dark', value: '#1D1730' },
-        'dark-sub': { name: 'Dark Sub', value: '#2A2E3F' },
-      },
-    },
-  },
-  globals: {
-    backgrounds: { value: 'dark' },
-  },
-  argTypes: {
-    register: { control: false, table: { disable: true } },
-    formState: { control: false, table: { disable: true } },
-    trigger: { control: false, table: { disable: true } },
-    handleSubmit: { control: false, table: { disable: true } },
-    dispatch: { control: false, table: { disable: true } },
-    formStep: {
-      control: 'select',
-      options: ['INPUT', 'CONFIRM', 'RESULT'],
-      description: '現在のフォームステップ',
-      table: { type: { summary: "'INPUT' | 'CONFIRM' | 'RESULT'" } },
-    },
-    hasAttemptedAdvance: {
-      control: 'boolean',
-      description: '「入力内容の確認」ボタンをクリックしたフラグ',
-      table: { type: { summary: 'boolean' } },
-    },
-  },
-} satisfies Meta<typeof ContactForm>;
-
-export default meta;
-// 各 render がラッパー内で必須 props と ref を生成する。
-type Story = StoryObj<Record<string, never>> & {
-  render: () => React.ReactElement;
+const sample = {
+  name: '山田 花子',
+  email: 'hanako@example.com',
+  message:
+    '作品を拝見しました。3Dモデルを使ったWebサイトの制作について、ご相談したいことがあります。',
 };
 
-/** フォームステップの状態型 */
-type ContactFormState = {
-  /** 現在のフォームステップ */
-  formStep: FormStep;
-
-  /** 「入力内容確認」ボタンをクリックしたフラグ */
-  hasAttemptedAdvance: boolean;
-
-  /** バリデーションエラーの発生フラグ */
-  hasValidationError: boolean;
+type ExampleProps = {
+  step: ContactStep;
+  slow?: boolean;
+  values?: ContactFormValues;
+  validate?: boolean;
 };
 
-/**
- * Story 用のフォームステップ状態管理 reducer。
- *
- * @param state 現在の状態
- * @param action 状態更新のアクション
- * @returns 更新後の状態
- */
-const contactFormReducer = (
-  state: ContactFormState,
-  action: ContactFormAction,
-): ContactFormState => {
-  switch (action.type) {
-    case 'SET_FORM_STEP':
-      return {
-        ...state,
-        formStep: action.payload,
-        hasAttemptedAdvance: false,
-        hasValidationError: false,
+// 表示の見本だけを描画し、実際の送信処理は読み込まない。
+function Example({
+  step,
+  slow = false,
+  values = sample,
+  validate,
+}: ExampleProps) {
+  const { register } = useForm<ContactFormValues>({ defaultValues: values });
+  const errors: FieldErrors<ContactFormValues> = {};
+  if (validate) {
+    const result = contactSchema.safeParse(values);
+    for (const issue of result.error?.issues ?? []) {
+      errors[issue.path[0] as keyof ContactFormValues] = {
+        type: issue.code,
+        message: issue.message,
       };
-    case 'SET_ATTEMPTED_ADVANCE':
-      return { ...state, hasAttemptedAdvance: action.payload };
-    case 'SET_HAS_VALIDATION_ERROR':
-      return { ...state, hasValidationError: action.payload };
-    case 'FINISH_SENDING':
-      return { ...state, formStep: 'RESULT' };
-    default:
-      return state;
+    }
   }
-};
-
-/**
- * Step 1：入力ステップを表示するラッパーコンポーネント。
- * ボタン操作で Step 2（確認）へ遷移できる。
- */
-const InputStep = () => {
-  const [state, dispatch] = useReducer(contactFormReducer, {
-    formStep: 'INPUT',
-    hasAttemptedAdvance: false,
-    hasValidationError: false,
-  });
-  const { register, formState, trigger, handleSubmit } =
-    useForm<ContactFormValues>({
-      resolver: zodResolver(contactSchema),
-      mode: 'onChange',
-      defaultValues: CONTACT_DEFAULT_VALUES,
-    });
   return (
     <ContactForm
+      step={step}
+      slow={slow}
       register={register}
-      formState={formState}
-      trigger={trigger}
-      handleSubmit={handleSubmit}
-      dispatch={dispatch}
-      formStep={state.formStep}
-      hasAttemptedAdvance={state.hasAttemptedAdvance}
+      values={values}
+      errors={errors}
+      onConfirm={(event) => event.preventDefault()}
+      onEdit={() => {}}
+      onSend={() => {}}
+      focusName={() => {}}
     />
   );
+}
+
+const meta = {
+  title: 'Components/Contact',
+  component: Example,
+  parameters: { layout: 'fullscreen', nextjs: { appDirectory: true } },
+} satisfies Meta<typeof Example>;
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const Input: Story = {
+  name: '01 入力',
+  args: { step: 'input', values: CONTACT_DEFAULT_VALUES },
 };
-
-/**
- * Step 2：確認ステップを表示するラッパーコンポーネント。
- * フィールドが読み取り専用になる。修正・送信ボタンを表示する。
- */
-const ConfirmStep = () => {
-  const [state, dispatch] = useReducer(contactFormReducer, {
-    formStep: 'CONFIRM',
-    hasAttemptedAdvance: false,
-    hasValidationError: false,
-  });
-  const { register, formState, trigger, handleSubmit } =
-    useForm<ContactFormValues>({
-      resolver: zodResolver(contactSchema),
-      mode: 'onChange',
-      defaultValues: {
-        name: '山田 太郎',
-        email: 'taro.yamada@example.com',
-        message: 'Webサイトのデザイン・開発についてご相談させてください。',
-      },
-    });
-  return (
-    <ContactForm
-      register={register}
-      formState={formState}
-      trigger={trigger}
-      handleSubmit={handleSubmit}
-      dispatch={dispatch}
-      formStep={state.formStep}
-      hasAttemptedAdvance={state.hasAttemptedAdvance}
-    />
-  );
+export const Required: Story = {
+  name: '02 未入力',
+  args: { step: 'input', values: CONTACT_DEFAULT_VALUES, validate: true },
 };
-
-/**
- * Step 3：送信完了（成功）を表示するラッパーコンポーネント。
- * 成功メッセージと「Home へ戻る」ボタンを表示する。
- */
-const ResultSuccess = () => {
-  const [, dispatch] = useReducer(contactFormReducer, {
-    formStep: 'RESULT',
-    hasAttemptedAdvance: false,
-    hasValidationError: false,
-  });
-  const { register, formState, trigger, handleSubmit } =
-    useForm<ContactFormValues>({
-      resolver: zodResolver(contactSchema),
-      mode: 'onChange',
-      defaultValues: CONTACT_DEFAULT_VALUES,
-    });
-
-  /** isSubmitSuccessful は RHF の内部状態のため true に上書きして渡す */
-  const patchedFormState: FormState<ContactFormValues> = {
-    ...formState,
-    isSubmitSuccessful: true,
-  };
-
-  return (
-    <ContactForm
-      register={register}
-      formState={patchedFormState}
-      trigger={trigger}
-      handleSubmit={handleSubmit}
-      dispatch={dispatch}
-      formStep="RESULT"
-      hasAttemptedAdvance={false}
-    />
-  );
+export const Format: Story = {
+  name: '03 形式の誤り',
+  args: {
+    step: 'input',
+    values: { ...sample, email: 'hanako@example' },
+    validate: true,
+  },
 };
-
-/**
- * Step 3：送信失敗（エラー）を表示するラッパーコンポーネント。
- * エラーメッセージと「Home へ戻る」ボタンを表示する。
- */
-const ResultFailure = () => {
-  const [, dispatch] = useReducer(contactFormReducer, {
-    formStep: 'RESULT',
-    hasAttemptedAdvance: false,
-    hasValidationError: false,
-  });
-  const { register, formState, trigger, handleSubmit } =
-    useForm<ContactFormValues>({
-      resolver: zodResolver(contactSchema),
-      mode: 'onChange',
-      defaultValues: CONTACT_DEFAULT_VALUES,
-    });
-  return (
-    <ContactForm
-      register={register}
-      formState={formState}
-      trigger={trigger}
-      handleSubmit={handleSubmit}
-      dispatch={dispatch}
-      formStep="RESULT"
-      hasAttemptedAdvance={false}
-    />
-  );
+export const Confirm: Story = { name: '04 確認', args: { step: 'confirm' } };
+export const Sending: Story = { name: '05 送信中', args: { step: 'sending' } };
+export const Slow: Story = {
+  name: '06 送信が長引いたとき',
+  args: { step: 'sending', slow: true },
 };
-
-/**
- * Step 1：内容入力フォーム。「入力内容の確認」ボタンで Step 2 へ遷移できる。
- */
-export const InputStepStory: Story = {
-  name: 'Step 1 - 内容入力',
-  render: () => <InputStep />,
+export const Offline: Story = {
+  name: '07 通信なし',
+  args: { step: 'offline' },
 };
-
-/**
- * Step 2：内容確認画面。フィールドが読み取り専用。修正・送信ボタンを表示する。
- */
-export const ConfirmStepStory: Story = {
-  name: 'Step 2 - 内容確認',
-  render: () => <ConfirmStep />,
+export const Failure: Story = {
+  name: '08 送信失敗',
+  args: { step: 'failure' },
 };
-
-/**
- * Step 3：送信完了（成功）画面。成功メッセージを表示する。
- */
-export const ResultSuccessStory: Story = {
-  name: 'Step 3 - 送信完了（成功）',
-  render: () => <ResultSuccess />,
+export const Unknown: Story = {
+  name: '09 応答なし',
+  args: { step: 'unknown' },
 };
-
-/**
- * Step 3：送信失敗（エラー）画面。エラーメッセージを表示する。
- */
-export const ResultFailureStory: Story = {
-  name: 'Step 3 - 送信失敗（エラー）',
-  render: () => <ResultFailure />,
+export const Success: Story = {
+  name: '10 送信完了',
+  args: { step: 'success' },
+};
+export const Partial: Story = {
+  name: '11 確認メールのみ失敗',
+  args: { step: 'partial' },
 };
