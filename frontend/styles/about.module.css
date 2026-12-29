@@ -291,6 +291,12 @@ main:has(.about),
   background: var(--accent);
 }
 
+@media (max-width: 767px) {
+  .portrait {
+    justify-self: center;
+  }
+}
+
 @media (min-width: 768px) {
   .about {
     --size: 280px;
