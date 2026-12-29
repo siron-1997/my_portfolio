@@ -8,6 +8,7 @@ import {
   CONTACT_PURPOSE,
   contactFormSchema,
   contactSchema,
+  RESULT_MESSAGES,
 } from '@/constants/contact';
 import { prepareInquiry, sendInquiry } from '@/services/contact';
 
@@ -29,11 +30,19 @@ const visitor = {
 const ok = { error: null };
 const rejected = { error: { message: 'sample-provider-error' } };
 
-function request(key: string | null = id, data = visitor) {
+function request(
+  key: string | null = id,
+  data: unknown = visitor,
+  site = 'http://localhost',
+  origin: string | null = site,
+) {
+  const headers = new Headers();
+  if (key !== null) headers.set('Idempotency-Key', key);
+  if (origin !== null) headers.set('Origin', origin);
   return POST(
-    new NextRequest('http://localhost/api/contact', {
+    new NextRequest(site + '/api/contact', {
       method: 'POST',
-      headers: key === null ? {} : { 'Idempotency-Key': key },
+      headers,
       body: JSON.stringify(data),
     }),
   );
@@ -165,19 +174,135 @@ test('許可しない項目やメールアドレスなしのリクエストを�
   expect(send).not.toHaveBeenCalled();
 });
 
-test('通知と自動返信のHTMLで名前・アドレス・本文をエスケープする', async () => {
+test('通知のHTMLだけにエスケープした入力内容を含め、自動返信は定型文と署名に限る', async () => {
   send.mockResolvedValue(ok);
-  await request(id, {
-    name: '<A>',
-    email: 'a&b@example.invalid',
+  const input = {
+    name: '<A&B>',
+    email: 'a+b@example.invalid',
     message: '<a href="x">test</a>',
-  });
+  };
+  await request(id, input);
   expect(send).toHaveBeenCalledTimes(2);
-  for (const [mail] of send.mock.calls) {
-    expect(mail.html).toContain('&lt;A&gt;');
-    expect(mail.html).toContain('a&amp;b@example.invalid');
-    expect(mail.html).toContain('&lt;a href=&quot;x&quot;&gt;test&lt;/a&gt;');
+  const [[notification], [reply]] = send.mock.calls;
+  expect(notification.replyTo).toBe(input.email);
+  expect(notification.html).toContain('&lt;A&amp;B&gt;');
+  expect(notification.html).toContain(input.email);
+  expect(notification.html).toContain(
+    '&lt;a href=&quot;x&quot;&gt;test&lt;/a&gt;',
+  );
+  for (const value of [
+    ...Object.values(input),
+    '&lt;A&amp;B&gt;',
+    '&lt;a href=',
+  ]) {
+    expect(reply.subject).not.toContain(value);
+    expect(reply.html).not.toContain(value);
   }
+  expect(reply.html.trim().split(/\s*\n\s*/)).toEqual([
+    '<p>お問い合わせいただき、ありがとうございます。</p>',
+    '<p>お問い合わせを受け付けました。</p>',
+    '<p>ご返信は土日祝を除く 1〜2 営業日以内を目安にしております。</p>',
+    '<p>このメールにお心当たりがない場合は、破棄してください。</p>',
+    '<hr/>',
+    '<p>Portfolio owner</p>',
+    `<p>Email: ${owner}</p>`,
+  ]);
+});
+
+const longestEmail =
+  'a'.repeat(64) +
+  '@' +
+  'b'.repeat(63) +
+  '.' +
+  'c'.repeat(63) +
+  '.' +
+  'd'.repeat(57) +
+  '.com';
+const limits = {
+  name: '名'.repeat(100),
+  email: longestEmail,
+  message: '文'.repeat(5000),
+};
+
+test('画面とAPIの両方で3項目の上限ちょうどを受け付ける', async () => {
+  send.mockResolvedValue(ok);
+  expect(longestEmail).toHaveLength(254);
+  expect(
+    contactFormSchema.safeParse({ ...limits, consent: true }).success,
+  ).toBe(true);
+  expect((await request(id, limits)).status).toBe(200);
+  expect(send).toHaveBeenCalledTimes(2);
+});
+
+test.each([
+  ['name', '100文字以内で入力してください。'],
+  ['email', '254文字以内で入力してください。'],
+  ['message', '5,000文字以内で入力してください。'],
+] as const)(
+  '%s が1文字超過、空白のみ、未指定、文字列以外なら拒否する',
+  async (field, message) => {
+    const excess = { ...visitor, [field]: limits[field] + 'a' };
+    const result = contactFormSchema.safeParse({ ...excess, consent: true });
+    expect(result.error?.issues).toMatchObject([{ path: [field], message }]);
+    for (const value of [excess[field], ' \n\t　', undefined, 1, null]) {
+      const data = { ...visitor, [field]: value };
+      expect(
+        contactFormSchema.safeParse({ ...data, consent: true }).success,
+      ).toBe(false);
+      expect((await request(id, data)).status).toBe(400);
+    }
+    expect(send).not.toHaveBeenCalled();
+  },
+);
+
+test('不正なメール形式、同意欄の混入、不正なJSONを受け付けない', async () => {
+  for (const data of [
+    { ...visitor, email: 'a&b@example.invalid' },
+    { ...visitor, email: 'broken' },
+    { ...visitor, consent: true },
+    null,
+    [],
+  ])
+    expect((await request(id, data)).status).toBe(400);
+  const invalid = new NextRequest('http://localhost/api/contact', {
+    method: 'POST',
+    headers: { Origin: 'http://localhost', 'Idempotency-Key': id },
+    body: '{',
+  });
+  expect((await POST(invalid)).status).toBe(400);
+  expect(send).not.toHaveBeenCalled();
+});
+
+test('プレビューを含め送信先と同じOriginだけを許可する', async () => {
+  const preview = 'https://portfolio-preview.example';
+  for (const origin of [
+    null,
+    'null',
+    'http://portfolio-preview.example',
+    preview + ':8443',
+    preview + '.invalid',
+    'https://portfolio.example',
+  ]) {
+    expect((await request(id, visitor, preview, origin)).status).toBe(403);
+  }
+  expect(send).not.toHaveBeenCalled();
+  send.mockResolvedValue(ok);
+  expect((await request(id, visitor, preview)).status).toBe(200);
+  expect(send).toHaveBeenCalledTimes(2);
+});
+
+test('429は送信エラーとして扱い、入力内容と再送IDを維持する', async () => {
+  vi.stubGlobal('navigator', { onLine: true });
+  vi.stubGlobal(
+    'fetch',
+    vi.fn().mockResolvedValue(new Response(null, { status: 429 })),
+  );
+  const inquiry = prepareInquiry(visitor);
+  const result = await sendInquiry(inquiry, new AbortController().signal);
+  expect(result).toBe('failure');
+  expect(RESULT_MESSAGES[result].title).toBe('送信エラー');
+  expect(inquiry.values).toStrictEqual(visitor);
+  expect(prepareInquiry(visitor, inquiry).id).toBe(inquiry.id);
 });
 
 test('同意は画面だけの必須項目で、初期状態は未チェック', () => {

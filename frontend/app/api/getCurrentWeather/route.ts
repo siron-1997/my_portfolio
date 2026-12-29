@@ -7,10 +7,10 @@ import { IS_DEV } from '@/constants/common';
 import {
   convertToLocalTime,
   createResponse,
+  getWeatherObservation,
   handleAxiosError,
   handleUnknownError,
 } from '@/services/getCurrentWeather';
-import { type OpenWeatherCurrentData } from '@/types/api';
 
 /**
  * 現在の天気情報を取得する API エンドポイント
@@ -30,7 +30,10 @@ export async function POST(request: NextRequest) {
     if (IS_DEV) console.info(`${apiName}: 取得開始...`);
 
     /** リクエストボディを取得 */
-    const body = await request.json();
+    const body = await request.json().catch(() => null);
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      return createResponse(false, '無効なリクエストデータ', null, 400);
+    }
 
     /** リクエストデータのキー項目を検証 */
     const keys = Object.keys(body);
@@ -40,9 +43,6 @@ export async function POST(request: NextRequest) {
 
     /** 許可されていないキー項目が含まれている場合 */
     if (invalidKeys.length > 0) {
-      if (IS_DEV) {
-        console.error(LOG_MESSAGES.INVALID_KEYS(apiName, invalidKeys));
-      }
       return createResponse(false, '無効なリクエストデータ', null, 400);
     }
 
@@ -51,10 +51,10 @@ export async function POST(request: NextRequest) {
 
     /** 経緯度のバリデーション (数値かつ範囲内) を確認 */
     if (
-      typeof latitude !== 'number' ||
+      !Number.isFinite(latitude) ||
       latitude < -90 ||
       latitude > 90 ||
-      typeof longitude !== 'number' ||
+      !Number.isFinite(longitude) ||
       longitude < -180 ||
       longitude > 180
     ) {
@@ -74,20 +74,10 @@ export async function POST(request: NextRequest) {
       return createResponse(false, 'API キーが設定されていません', null, 500);
     }
 
-    /** OpenWeather API の URL を作成 */
-    const url = `https://api.openweathermap.org/data/2.5/weather?lat=${latitude}&lon=${longitude}&appid=${apiKey}`;
+    const data = await getWeatherObservation(latitude, longitude, apiKey);
 
-    /** OpenWeather API からデータを取得 */
-    const res = await axios.get<OpenWeatherCurrentData>(url, {
-      timeout: 6500,
-      signal: request.signal,
-    });
-
-    if (IS_DEV) console.info(`${apiName}: 取得成功`);
-    const data = res.data;
-
-    /** 現在の UTC 時間を取得 */
-    const utcTime = new Date(new Date().toISOString());
+    // 観測値を再利用する場合も、時間帯はそのリクエスト時点で判定する。
+    const utcTime = new Date();
 
     /** タイムゾーンオフセット (秒単位) をミリ秒に変換し加算 */
     const localTime = convertToLocalTime(utcTime, data.timezone);
@@ -130,12 +120,10 @@ export async function POST(request: NextRequest) {
     /** 時間帯を判定 */
     const timePoint = isLunch ? 'lunch' : isEvening ? 'evening' : 'night';
 
-    return createResponse(
-      true,
-      'Current Weather data fetched successfully',
-      { data, timePoint },
-      res.status,
-    );
+    return createResponse(true, 'Current Weather data fetched successfully', {
+      data,
+      timePoint,
+    });
   } catch (error) {
     /** AxiosError の場合の処理 */
     if (axios.isAxiosError(error)) {

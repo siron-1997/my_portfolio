@@ -72,18 +72,28 @@ export const CONTACT_PURPOSE = {
 } as const;
 
 /** お問い合わせとして送信する3項目。 */
-export const contactSchema = z.object({
+export const contactSchema = z.strictObject({
   /** 氏名（必須） */
-  name: z.string().min(1, '名前を入力してください。'),
+  name: z
+    .string()
+    .trim()
+    .min(1, '名前を入力してください。')
+    .max(100, '100文字以内で入力してください。'),
 
   /** メールアドレス（必須・フォーマット検証） */
   email: z
     .string()
+    .trim()
     .min(1, 'メールアドレスを入力してください。')
+    .max(254, '254文字以内で入力してください。')
     .pipe(z.email('メールアドレスの形式が正しくありません。')),
 
   /** お問い合わせ本文（必須） */
-  message: z.string().min(1, 'メッセージを入力してください。'),
+  message: z
+    .string()
+    .trim()
+    .min(1, 'メッセージを入力してください。')
+    .max(5000, '5,000文字以内で入力してください。'),
 });
 
 /** 同意は入力内容の確認に進むための条件とし、送信項目には含めない。 */

@@ -2,9 +2,9 @@ import { type NextRequest, NextResponse } from 'next/server';
 
 import { Resend } from 'resend';
 
-import { API_ALLOWED_KEYS, LOG_MESSAGES } from '@/constants/api';
+import { LOG_MESSAGES } from '@/constants/api';
 import { IS_DEV } from '@/constants/common';
-import { type InquiryPayload } from '@/types/api';
+import { contactSchema, REPLY_TIME } from '@/constants/contact';
 
 /**
  * ユーザー入力値をメール HTML 本文に埋め込む前にエスケープする処理
@@ -25,28 +25,27 @@ const inquiryId =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
 export async function POST(request: NextRequest) {
-  const id = request.headers.get('Idempotency-Key');
-  const data: InquiryPayload | null = await request.json().catch(() => null);
-  if (
-    !id ||
-    !inquiryId.test(id) ||
-    !data ||
-    typeof data !== 'object' ||
-    Object.keys(data).some((key) => !API_ALLOWED_KEYS.RESEND.includes(key)) ||
-    (data.name !== undefined && typeof data.name !== 'string') ||
-    (data.message !== undefined && typeof data.message !== 'string')
-  ) {
+  // プレビューも送信先自身の Origin のみ許可する。Next.js はループバックを localhost に正規化する。
+  const { nextUrl, headers } = request;
+  const target =
+    nextUrl.hostname === 'localhost'
+      ? `${nextUrl.protocol}//${headers.get('host') ?? nextUrl.host}`
+      : nextUrl.origin;
+  if (headers.get('origin') !== target) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  }
+
+  const id = headers.get('Idempotency-Key');
+  const parsed = contactSchema.safeParse(
+    await request.json().catch(() => null),
+  );
+  if (!id || !inquiryId.test(id) || !parsed.success) {
     return NextResponse.json(
       { error: 'Invalid request data' },
       { status: 400 },
     );
   }
-  if (!data.email || typeof data.email !== 'string') {
-    return NextResponse.json(
-      { error: 'Email address is required' },
-      { status: 400 },
-    );
-  }
+  const data = parsed.data;
 
   // 開発時は外部に送信しない。
   if (IS_DEV) return NextResponse.json({ autoReplySent: true });
@@ -102,16 +101,10 @@ export async function POST(request: NextRequest) {
           from: `${myName} <${fromEmail}>`,
           subject: 'Junpei Oue へのお問い合わせメール',
           html: `
-        <p>${escapeHtml(data.name || 'お客様')} 様</p>
-        <p>お問い合せいただき、ありがとうございます。</p>
-        <p>以下の内容を受け付けました。</p>
-        <p>
-          ${data.name ? `お名前： ${escapeHtml(data.name)}<br/>` : ''}
-          メール： ${escapeHtml(data.email)}<br/>
-          ${data.message ? `メッセージ： ${escapeHtml(data.message)}<br/>` : ''}
-        </p>
-        <p>サーバートラブルなどにより、メールが正常に送付されないことがあります。</p>
-        <p>その際には ${escapeHtml(myEmail)} にお問い合わせください。</p>
+        <p>お問い合わせいただき、ありがとうございます。</p>
+        <p>お問い合わせを受け付けました。</p>
+        <p>${REPLY_TIME}</p>
+        <p>このメールにお心当たりがない場合は、破棄してください。</p>
         <hr/>
         <p>${escapeHtml(myName)}</p>
         <p>Email: ${escapeHtml(myEmail)}</p>
