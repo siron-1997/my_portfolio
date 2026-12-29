@@ -26,9 +26,10 @@ export default function LoadingPage() {
     return (
       <div
         aria-hidden
+        data-work-loading=""
         style={{
           minHeight: '100vh',
-          background: path.startsWith('/works/3d/') ? '#05070b' : undefined,
+          background: '#05070b',
         }}
       />
     );
