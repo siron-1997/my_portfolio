@@ -1,0 +1,33 @@
+/* 共有する輪の移動と拡大はブラウザ、弧の長さと線幅は遷移先のSVGで制御する。 */
+::view-transition-group(.about-title),
+::view-transition-group(.about-rim) {
+  animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+::view-transition-group(.about-title) {
+  animation-duration: 750ms;
+}
+::view-transition-group(.about-rim) {
+  animation-duration: 850ms;
+}
+/* 題名は遷移前後で行高が違うため、移動中は新しい文字だけを枠の中央に描く。 */
+::view-transition-old(about-heading),
+::view-transition-old(about-ring) {
+  animation: none;
+  opacity: 0;
+}
+::view-transition-new(about-heading),
+::view-transition-new(about-ring) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-new(about-heading) {
+  height: 100%;
+  object-fit: contain;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(.about-title),
+  ::view-transition-group(.about-rim) {
+    animation-duration: 0s;
+  }
+}
