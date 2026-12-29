@@ -175,32 +175,6 @@
 }
 
 /** ============================================================
- * ScrollToTop
- * ============================================================ */
-
-.scroll_to_top {
-  flex: none;
-  width: 44px;
-  height: 44px;
-  transition: opacity 0.25s;
-  color: var(--text-dark);
-  background-color: var(--main-default);
-  box-shadow: 0 0 10px 5px rgba(0, 0, 0, 0.15);
-  border-width: 0;
-  border-radius: 50%;
-  cursor: pointer;
-}
-
-.scroll_to_top:disabled,
-[inert] .scroll_to_top {
-  opacity: 0;
-  pointer-events: none;
-}
-.scroll_to_top:hover {
-  background-color: var(--main-hover);
-}
-
-/** ============================================================
  * Loading（PageLoading）
  * ============================================================ */
 

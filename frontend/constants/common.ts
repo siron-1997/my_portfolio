@@ -53,7 +53,6 @@ export const SITE_MAP: SiteMapItem[] = [
 export const LOADING_ICON_PATH = '/icons/circle_loading.svg';
 export const CLOSE_ICON_PATH = '/icons/close.svg';
 export const HAMBURGER_ICON_PATH = '/icons/hamburger.svg';
-export const SCROLL_TO_TOP_ICON_PATH = '/icons/keyboard_arrow_up_24.svg';
 
 /** DRACO デコーダーの配置パス */
 export const DRACO_DECODER_PATH = '/draco/' as const;
