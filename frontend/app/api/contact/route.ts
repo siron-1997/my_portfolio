@@ -5,6 +5,7 @@ import { Resend } from 'resend';
 import { LOG_MESSAGES } from '@/constants/api';
 import { IS_DEV } from '@/constants/common';
 import { contactSchema, REPLY_TIME } from '@/constants/contact';
+import { acceptInquiry, CONTACT_WINDOW_MS } from '@/services/contactLimit';
 
 /**
  * ユーザー入力値をメール HTML 本文に埋め込む前にエスケープする処理
@@ -25,7 +26,7 @@ const inquiryId =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
 export async function POST(request: NextRequest) {
-  // プレビューも送信先自身の Origin のみ許可する。Next.js はループバックを localhost に正規化する。
+  /** プレビューも送信先自身の Origin のみ許可する。Next.js はループバックを localhost に正規化する。 */
   const { nextUrl, headers } = request;
   const target =
     nextUrl.hostname === 'localhost'
@@ -35,10 +36,10 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
 
-  const id = headers.get('Idempotency-Key');
-  const parsed = contactSchema.safeParse(
-    await request.json().catch(() => null),
-  );
+  const id = request.headers.get('Idempotency-Key');
+  const body: unknown = await request.json().catch(() => null);
+  /** 画面を通さない送信も、画面と同じ条件で検証する。 */
+  const parsed = contactSchema.strict().safeParse(body);
   if (!id || !inquiryId.test(id) || !parsed.success) {
     return NextResponse.json(
       { error: 'Invalid request data' },
@@ -63,6 +64,21 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  const ip =
+    request.headers.get('x-real-ip') ??
+    request.headers.get('x-forwarded-for')?.split(',')[0].trim() ??
+    null;
+  if (!acceptInquiry(id, ip, data.email)) {
+    console.error('contact.rate_limited');
+    return NextResponse.json(
+      { error: 'Too many requests' },
+      {
+        status: 429,
+        headers: { 'Retry-After': String(CONTACT_WINDOW_MS / 1000) },
+      },
+    );
+  }
+
   try {
     /** Resend クライアントの初期化 */
     const resend = new Resend(apiKey);
@@ -78,12 +94,12 @@ export async function POST(request: NextRequest) {
         replyTo: data.email,
         subject: 'Portfolio からのお問合せ',
         html: `
-        <p>${escapeHtml(data.name || '匿名')} さんから以下の内容を受信しました。</p>
+        <p>${escapeHtml(data.name)} さんから以下の内容を受信しました。</p>
         <p>=======================================================================================</p>
         <p>
-          ${data.name ? `お名前： ${escapeHtml(data.name)}<br/>` : ''}
+          お名前： ${escapeHtml(data.name)}<br/>
           メール： ${escapeHtml(data.email)}<br/>
-          ${data.message ? `メッセージ： ${escapeHtml(data.message)}<br/>` : ''}
+          メッセージ： ${escapeHtml(data.message)}<br/>
         </p>
         <p>=======================================================================================</p>
       `,

@@ -7,6 +7,7 @@ export default defineConfig({
     include: [
       'tests/contactDelivery.test.ts',
       'tests/revalidate.test.ts',
+      'tests/sitemap.test.ts',
       'tests/performance.test.ts',
       'tests/camera.test.ts',
       'tests/passage.test.ts',

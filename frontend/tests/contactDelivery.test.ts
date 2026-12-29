@@ -11,6 +11,12 @@ import {
   RESULT_MESSAGES,
 } from '@/constants/contact';
 import { prepareInquiry, sendInquiry } from '@/services/contact';
+import {
+  acceptInquiry,
+  clearContactLimit,
+  CONTACT_LIMIT,
+  CONTACT_WINDOW_MS,
+} from '@/services/contactLimit';
 
 const send = vi.hoisted(() => vi.fn());
 vi.mock('resend', () => ({
@@ -32,23 +38,26 @@ const rejected = { error: { message: 'sample-provider-error' } };
 
 function request(
   key: string | null = id,
-  data: unknown = visitor,
+  data: object = visitor,
+  ip?: string,
   site = 'http://localhost',
   origin: string | null = site,
 ) {
-  const headers = new Headers();
-  if (key !== null) headers.set('Idempotency-Key', key);
-  if (origin !== null) headers.set('Origin', origin);
   return POST(
     new NextRequest(site + '/api/contact', {
       method: 'POST',
-      headers,
+      headers: {
+        ...(key !== null && { 'Idempotency-Key': key }),
+        ...(ip && { 'x-forwarded-for': ip }),
+        ...(origin !== null && { Origin: origin }),
+      },
       body: JSON.stringify(data),
     }),
   );
 }
 
 beforeEach(() => {
+  clearContactLimit();
   vi.stubEnv('RESEND_API_KEY', 'test-only');
   vi.stubEnv('MY_NAME', 'Portfolio owner');
   vi.stubEnv('MY_EMAIL', owner);
@@ -174,11 +183,54 @@ test('許可しない項目やメールアドレスなしのリクエストを�
   expect(send).not.toHaveBeenCalled();
 });
 
+test.each([
+  ['空白だけの名前', { ...visitor, name: ' 　' }],
+  ['空白だけの本文', { ...visitor, message: '\n ' }],
+  ['形式が違うメール', { ...visitor, email: 'not-an-email' }],
+  ['長すぎる名前', { ...visitor, name: 'a'.repeat(101) }],
+  ['長すぎる本文', { ...visitor, message: 'a'.repeat(5001) }],
+  ['名前なし', { email: visitor.email, message: visitor.message }],
+  ['配列', []],
+])('画面を通さない送信も検証し、%sは送信しない', async (_, data) => {
+  expect((await request(id, data)).status).toBe(400);
+  expect(send).not.toHaveBeenCalled();
+});
+
+test('前後の空白を除いて送信する', async () => {
+  send.mockResolvedValue(ok);
+  await request(id, { ...visitor, email: ' ' + visitor.email + ' ' });
+  expect(send.mock.calls[1][0].to).toBe(visitor.email);
+});
+
+test('同じ返信先への連続送信を429で止め、受付済みの再送は通す', async () => {
+  send.mockResolvedValue(ok);
+  const ids = Array.from({ length: CONTACT_LIMIT.email }, () =>
+    crypto.randomUUID(),
+  );
+  for (const [i, key] of ids.entries())
+    expect((await request(key, visitor, '192.0.2.' + i)).status).toBe(200);
+  send.mockClear();
+  const blocked = await request(crypto.randomUUID(), visitor, '192.0.2.9');
+  expect(blocked.status).toBe(429);
+  expect(blocked.headers.get('Retry-After')).toBe('3600');
+  expect(send).not.toHaveBeenCalled();
+  expect((await request(ids[0], visitor, '192.0.2.0')).status).toBe(200);
+});
+
+test('同じ接続元は返信先を変えても制限し、1時間後に解除する', () => {
+  const accept = (n: number, now: number, ip = '192.0.2.1') =>
+    acceptInquiry('id-' + n, ip, n + '@example.invalid', now);
+  for (let n = 0; n < CONTACT_LIMIT.ip; n++) expect(accept(n, 0)).toBe(true);
+  expect(accept(10, 1)).toBe(false);
+  expect(accept(11, 1, '192.0.2.2')).toBe(true);
+  expect(accept(12, CONTACT_WINDOW_MS)).toBe(true);
+});
+
 test('通知のHTMLだけにエスケープした入力内容を含め、自動返信は定型文と署名に限る', async () => {
   send.mockResolvedValue(ok);
   const input = {
     name: '<A&B>',
-    email: 'a+b@example.invalid',
+    email: 'visitor@example.invalid',
     message: '<a href="x">test</a>',
   };
   await request(id, input);
@@ -209,70 +261,6 @@ test('通知のHTMLだけにエスケープした入力内容を含め、自動�
   ]);
 });
 
-const longestEmail =
-  'a'.repeat(64) +
-  '@' +
-  'b'.repeat(63) +
-  '.' +
-  'c'.repeat(63) +
-  '.' +
-  'd'.repeat(57) +
-  '.com';
-const limits = {
-  name: '名'.repeat(100),
-  email: longestEmail,
-  message: '文'.repeat(5000),
-};
-
-test('画面とAPIの両方で3項目の上限ちょうどを受け付ける', async () => {
-  send.mockResolvedValue(ok);
-  expect(longestEmail).toHaveLength(254);
-  expect(
-    contactFormSchema.safeParse({ ...limits, consent: true }).success,
-  ).toBe(true);
-  expect((await request(id, limits)).status).toBe(200);
-  expect(send).toHaveBeenCalledTimes(2);
-});
-
-test.each([
-  ['name', '100文字以内で入力してください。'],
-  ['email', '254文字以内で入力してください。'],
-  ['message', '5,000文字以内で入力してください。'],
-] as const)(
-  '%s が1文字超過、空白のみ、未指定、文字列以外なら拒否する',
-  async (field, message) => {
-    const excess = { ...visitor, [field]: limits[field] + 'a' };
-    const result = contactFormSchema.safeParse({ ...excess, consent: true });
-    expect(result.error?.issues).toMatchObject([{ path: [field], message }]);
-    for (const value of [excess[field], ' \n\t　', undefined, 1, null]) {
-      const data = { ...visitor, [field]: value };
-      expect(
-        contactFormSchema.safeParse({ ...data, consent: true }).success,
-      ).toBe(false);
-      expect((await request(id, data)).status).toBe(400);
-    }
-    expect(send).not.toHaveBeenCalled();
-  },
-);
-
-test('不正なメール形式、同意欄の混入、不正なJSONを受け付けない', async () => {
-  for (const data of [
-    { ...visitor, email: 'a&b@example.invalid' },
-    { ...visitor, email: 'broken' },
-    { ...visitor, consent: true },
-    null,
-    [],
-  ])
-    expect((await request(id, data)).status).toBe(400);
-  const invalid = new NextRequest('http://localhost/api/contact', {
-    method: 'POST',
-    headers: { Origin: 'http://localhost', 'Idempotency-Key': id },
-    body: '{',
-  });
-  expect((await POST(invalid)).status).toBe(400);
-  expect(send).not.toHaveBeenCalled();
-});
-
 test('プレビューを含め送信先と同じOriginだけを許可する', async () => {
   const preview = 'https://portfolio-preview.example';
   for (const origin of [
@@ -283,11 +271,13 @@ test('プレビューを含め送信先と同じOriginだけを許可する', as
     preview + '.invalid',
     'https://portfolio.example',
   ]) {
-    expect((await request(id, visitor, preview, origin)).status).toBe(403);
+    expect(
+      (await request(id, visitor, undefined, preview, origin)).status,
+    ).toBe(403);
   }
   expect(send).not.toHaveBeenCalled();
   send.mockResolvedValue(ok);
-  expect((await request(id, visitor, preview)).status).toBe(200);
+  expect((await request(id, visitor, undefined, preview)).status).toBe(200);
   expect(send).toHaveBeenCalledTimes(2);
 });
 

@@ -56,6 +56,12 @@ main:has(> .message) {
   color: var(--accent);
 }
 
+.failure {
+  width: calc(0.71 * var(--size));
+  height: auto;
+  color: var(--accent);
+}
+
 /* 回転中も操作できるよう、ボタンによる開閉を開始時の動きと分ける。 */
 @property --not-found-split {
   syntax: '<number>';
@@ -114,7 +120,7 @@ main:has(> .message) {
   margin-top: 40px;
 }
 
-.message a {
+.message :is(a, button) {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -124,26 +130,29 @@ main:has(> .message) {
   border-radius: 4px;
   border: 1px solid #5b6178;
   color: white;
+  background: none;
+  font: inherit;
   font-size: 16px;
   font-weight: 700;
+  cursor: pointer;
 }
 
-.message a:first-child {
+.message nav > :first-child {
   border-color: transparent;
   background: var(--accent);
   color: #05070b;
 }
 
-.message a:first-child:hover {
+.message nav > :first-child:hover {
   background: #a5fff1;
 }
 
-.message a:last-child:hover {
+.message nav > :last-child:hover {
   border-color: var(--accent);
   color: var(--accent);
 }
 
-.message a:focus-visible {
+.message :is(a, button):focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 4px;
 }
@@ -186,6 +195,9 @@ main:has(> .message) {
 }
 
 @media (max-height: 580px) {
+  .failure {
+    width: min(0.71 * var(--size), 30svh);
+  }
   .message {
     gap: 24px;
     padding-block: 24px;

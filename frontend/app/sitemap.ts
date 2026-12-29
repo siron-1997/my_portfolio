@@ -17,7 +17,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '/works/ar400',
     '/works/3d/rc_plane',
   ]);
-  for (const { slug } of await readWorks()) {
+  // 取得できない間も、固定ページの案内は止めない。
+  const works = await readWorks().catch(() => {
+    console.error('Sitemap works lookup failed');
+    return [];
+  });
+  for (const { slug } of works) {
     if (/^3d\/[A-Za-z0-9_-]+$/.test(slug)) paths.add('/works/' + slug);
   }
   return Array.from(paths, (path) => ({ url: new URL(path, site).href }));

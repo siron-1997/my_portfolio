@@ -32,7 +32,20 @@ const HomeClient = React.memo(({ worksData }: Props): JSX.Element => {
       <SceneBoundary
         ready={isCanvasReady}
         title="Symphony"
-        description="天候や時間に応じて変化する3D空間です。"
+        fallback={
+          <>
+            <div className={s.world_container} data-scene-failed="">
+              <div className={s.scenePreview} aria-hidden="true" />
+            </div>
+            <PageHeader
+              figureClassName={s.intro}
+              id="3d-page-header"
+              figcaptionClassName={s.figcaption}
+            >
+              <Portal isCanvasReady={false} failed />
+            </PageHeader>
+          </>
+        }
       >
         <div className={s.world_container}>
           {!isCanvasReady && (
