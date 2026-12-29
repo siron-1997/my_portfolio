@@ -10,6 +10,11 @@ body:has(.intro) main {
 body:has(.intro) > header {
   border-bottom: 1px solid #ffffff14;
 }
+/* Both surfaces are opaque on Home, so the scene behind them is invisible. */
+body:has(.intro) > header,
+body:has(.intro) > footer {
+  backdrop-filter: none;
+}
 body:has(.intro[id='3d-page-header']) > footer {
   background: #05070b;
   border-top: 1px solid #ffffff20;
@@ -94,6 +99,7 @@ body:has(.intro) > header button {
 .portal {
   position: fixed;
   inset: 0;
+  will-change: opacity;
   text-align: center;
   color: white;
   background: linear-gradient(transparent 81%, rgb(0 0 0 / 42%));

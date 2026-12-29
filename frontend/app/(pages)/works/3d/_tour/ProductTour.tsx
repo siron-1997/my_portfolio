@@ -1,10 +1,22 @@
 'use client';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import Link from 'next/link';
 
 import Loading from '@/components/common/Loading';
 
-import { chapterStops, nearest, nextStop, type Start } from './tour';
+import {
+  chapterStops,
+  nearest,
+  nextStop,
+  type Start,
+  type TourInput,
+} from './tour';
 import s from './tour.module.css';
 
 type Props = {
@@ -81,7 +93,17 @@ export default function ProductTour({
   const [status, setStatus] = useState(loading);
   const [percent, setPercent] = useState(0);
   const [pressed, setPressed] = useState(buttons.map(() => false));
-  const input = useRef({ buttons: pressed, seek: 0 });
+  const input = useRef<TourInput>({
+    buttons: pressed,
+    seek: 0,
+    track: null,
+    played: '0%',
+  });
+  // The first frame can precede the nav mount, including a restored scroll.
+  const setTrack = useCallback((track: HTMLDivElement | null) => {
+    input.current.track = track;
+    track?.style.setProperty('--played', input.current.played);
+  }, []);
   const last = chapters.length - 1;
   const length = stops[stops.length - 1];
   const failed = status !== '' && status !== loading;
@@ -309,7 +331,7 @@ export default function ProductTour({
         )}
         {!status && (
           <nav className={s.dock} aria-label="3D作品のナビゲーション">
-            <div className={s.track} aria-hidden="true">
+            <div ref={setTrack} className={s.track} aria-hidden="true">
               {titles.map((label) => (
                 <i key={label} />
               ))}

@@ -110,7 +110,7 @@ export default function RigCamera({
     () => prepare(source, climate, reduced),
     [source, climate, reduced],
   );
-  const { gl, size, invalidate } = useThree();
+  const { gl, scene, camera, size, invalidate } = useThree();
   const progress = useRef({
     value: 0,
     target: 0,
@@ -136,6 +136,11 @@ export default function RigCamera({
     currentStage.current = stage;
     return () => stage.dispose();
   }, [stage]);
+  useLayoutEffect(() => {
+    // The opening is hidden until the hinge moves. Prepare its gradient
+    // with the other shaders instead of linking it during the first scroll.
+    gl.compile(stage.aperture, camera, scene);
+  }, [stage.aperture, gl, camera, scene]);
   useLayoutEffect(() => {
     const state = progress.current;
     function scroll() {

@@ -176,7 +176,8 @@ export function windowDrops(
     ctx.globalAlpha = 1;
     ctx.drawImage(mist, 0, 0, w, h);
     // Fill continuous ribbons in two passes. Their edges recede with age.
-    // Overlapping round line caps would leave dots along the whole trail.
+    // fill() closes each subpath implicitly. Avoid closing hundreds of
+    // individual segments while the shared path is still being built.
     for (let side = 0; side < 2; side++) {
       ctx.fillStyle = side ? '#daefff' : '#051d31';
       ctx.globalAlpha = side ? 0.22 : 0.13;
@@ -190,7 +191,6 @@ export function windowDrops(
         ctx.lineTo(t.x + right, t.y);
         ctx.lineTo(t.endX + right, t.endY);
         ctx.lineTo(t.endX - left, t.endY);
-        ctx.closePath();
       }
       ctx.fill();
     }
