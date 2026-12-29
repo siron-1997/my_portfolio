@@ -33,6 +33,12 @@ try {
       : route.abort(),
   );
   const poster = process.argv.includes('--poster');
+  const symphony = process.argv.includes('--symphony');
+  if (symphony) {
+    await page.route('**/api/getCurrentWeather', (route) =>
+      route.fulfill({ status: 204 }),
+    );
+  }
   if (poster)
     await page.route('**/images/home-forest.jpg', (route) =>
       route.fulfill({ status: 204 }),
@@ -88,14 +94,19 @@ try {
       .removeAlpha()
       .raw()
       .toBuffer();
-    const levels = [0.2, 0.5, 0.85].map(
-      (f) => pixels[Math.floor(height * f) * 3],
-    );
+    const levels = [0.2, 0.5, 0.85].map((f) => {
+      const i = Math.floor(height * f) * 3;
+      return Array.from(pixels.subarray(i, i + 3));
+    });
+    const [upper, middle, lower] = levels;
     assert.ok(
-      levels[0] > levels[1] + 15 && levels[1] > levels[2] + 15,
-      'grey to black',
+      upper[2] > middle[2] + 12 &&
+        middle[2] > lower[2] + 15 &&
+        middle[2] > middle[0] + 10 &&
+        middle[0] > middle[1],
+      'Expected a violet-to-black doorway, got ' + levels,
     );
-    return levels;
+    return levels.flat();
   };
   const slider = async (label, value) => {
     const input = page.getByLabel(label, { exact: true });
@@ -104,12 +115,42 @@ try {
     await input.blur();
     await page.waitForTimeout(200);
   };
-  if (poster) {
-    await at(0);
-    await page.addStyleTag({
+  const hideUI = () =>
+    page.addStyleTag({
       content:
         'header, footer, figure, figure *, #works-cards {visibility:hidden !important}',
     });
+  if (symphony) {
+    // Render the actual Home camera and weather layers without page chrome.
+    const folder = resolve(out, 'notes');
+    await mkdir(folder, { recursive: true });
+    for (const [name, season, time, weather, scroll] of [
+      ['cover', 'winter', 'night', 'clear sky', 0.84],
+      ['1', 'spring', 'lunch', 'few clouds', 0.23],
+      ['2', 'autumn', 'evening', 'scattered clouds', 0],
+      ['3', 'summer', 'lunch', 'moderate rain', 0.94],
+      ['4', 'summer', 'night', 'few clouds', 0.12],
+    ]) {
+      await page.setViewportSize(
+        name === 'cover'
+          ? { width: 3240, height: 1080 }
+          : { width: 1600, height: 1000 },
+      );
+      const query = new URLSearchParams({ season, time, weather, debug: '0' });
+      await page.goto(base + '/?' + query);
+      await ready();
+      await hideUI();
+      if (weather === 'moderate rain')
+        await page.waitForSelector('[data-glass]');
+      await at(scroll);
+      await sharp(await page.screenshot())
+        .webp({ quality: 90, effort: 6 })
+        .toFile(resolve(folder, 'symphony-' + name + '.webp'));
+    }
+    assert.deepEqual(errors, []);
+  } else if (poster) {
+    await at(0);
+    await hideUI();
     await page.screenshot({
       path: 'public/images/home-forest.jpg',
       quality: 93,
@@ -119,13 +160,16 @@ try {
     // Review the exported alternatives against the real Home materials and
     // camera. Never replace the site's GLB while comparing proposals.
     for (const name of ['meadow', 'valley', 'foothill']) {
-      const model = '**/models/gltf/Home_Passage.glb';
-      let served = false;
-      await page.route(model, (route) => {
-        served = true;
+      const assets = '**/models/gltf/{Home_Passage.glb,Home_Passage_shade.png}';
+      const served = new Set();
+      await page.route(assets, (route) => {
+        const file = new URL(route.request().url()).pathname.split('/').pop();
+        served.add(file);
         return route.fulfill({
-          path: resolve(out, name, 'Home_Passage.glb'),
-          contentType: 'model/gltf-binary',
+          path: resolve(out, name, file),
+          contentType: file.endsWith('.glb')
+            ? 'model/gltf-binary'
+            : 'image/png',
         });
       });
       for (const [label, query] of [
@@ -137,11 +181,11 @@ try {
               ['rain', 'season=summer&time=lunch&weather=moderate+rain'],
             ]),
       ]) {
-        served = false;
+        served.clear();
         await page.goto(base + '/?debug=0&' + query);
         await ready();
         await at(0);
-        assert.ok(served);
+        assert.equal(served.size, 2);
         await save(name + '/' + label);
         if (label === 'day') {
           await at(0.8);
@@ -150,7 +194,7 @@ try {
           await save(name + '/door');
         }
       }
-      await page.unroute(model);
+      await page.unroute(assets);
       console.info(name, 'OK');
     }
     assert.deepEqual(errors, []);

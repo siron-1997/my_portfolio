@@ -5,3 +5,10 @@ export const FEATURED_SLUGS: readonly string[] = [
   'symphony',
 ];
 export const WORKS_PAGE_SIZE = 12;
+
+export const SYMPHONY_COVER = {
+  src: '/images/notes/symphony-cover.webp',
+  alt: '月明かりの森で、川のそばに立つ木の扉が手前に開く様子',
+  width: 3240,
+  height: 1080,
+} as const;

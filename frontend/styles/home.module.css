@@ -19,10 +19,6 @@ body:has(.intro[id='3d-page-header']) > footer {
   background: #05070b;
   border-top: 1px solid #ffffff20;
 }
-body:has(.intro) > footer img,
-body:has(.intro) > header button {
-  filter: grayscale(1);
-}
 
 .intro .figcaption {
   pointer-events: none;
@@ -53,7 +49,7 @@ body:has(.intro) > header button {
 
 .canvas canvas[data-through] {
   background-color: var(--room-bottom);
-  background-image: linear-gradient(var(--room-top), var(--room-bottom));
+  background-image: var(--room-image);
   background-position: center var(--room-y, 0px);
   background-size: 100% 100%;
   background-repeat: no-repeat;

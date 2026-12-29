@@ -1,14 +1,18 @@
 import { readFileSync } from 'node:fs';
+import sharp from 'sharp';
 import {
   type InstancedMesh,
   LinearSRGBColorSpace,
+  Matrix3,
   type Mesh,
   PointLight,
+  Texture,
   Vector3,
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { expect, test } from 'vitest';
 
+import { doorway } from '@/components/home/World/doorway';
 import { passageMaterials } from '@/components/home/World/passageMaterials';
 import {
   crosswind,
@@ -29,15 +33,15 @@ import { drawRain, rainCount, rainField } from '@/utils/world/rain';
 import { windowDropCount } from '@/utils/world/windowDrops';
 
 const study = process.env.HOME_STUDY_DIR;
-const bytes = readFileSync(
-  (study ?? 'public/models/gltf') + '/Home_Passage.glb',
-);
+const assets = study ?? 'public/models/gltf';
+const bytes = readFileSync(assets + '/Home_Passage.glb');
 const { scene } = await new GLTFLoader().parseAsync(
   Uint8Array.from(bytes).buffer,
   '',
 );
 const find = (name: string) => scene.getObjectByName(name)!;
 const keys = find('Hinge').userData.Landscape as number[];
+const projection = find('Terrain').userData.shadowProjection as number[];
 
 test('Blender export keeps the river, landscape and door, with a light and no visible lamp', () => {
   const geometry = (name: string) => (find(name) as Mesh).geometry;
@@ -135,15 +139,44 @@ test('every planting point has a trunk extending into its crown', () => {
   if (points) expect(stems.sort()).toEqual(points.sort());
 });
 
+test('the ground bake covers every trunk and leaves the doorway clear', async () => {
+  expect(projection).toHaveLength(9);
+  const matrix = new Matrix3().fromArray(projection);
+  const image = sharp(assets + '/Home_Passage_shade.png');
+  expect((await image.metadata()).channels).toBe(1);
+  const { data, info } = await image
+    .greyscale()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  const shadeAt = (x: number, z: number) => {
+    const p = new Vector3(x, z, 1).applyMatrix3(matrix);
+    const col = Math.floor((p.x / p.z) * info.width);
+    const row = Math.floor((1 - p.y / p.z) * info.height);
+    return data[row * info.width + col];
+  };
+  for (const name of ['TrunkInstances', 'PineTrunkInstances']) {
+    const stems = find(name) as InstancedMesh;
+    const a = stems.instanceMatrix.array;
+    for (let i = 0; i < stems.count * 16; i += 16) {
+      expect(shadeAt(a[i + 12], a[i + 14])).toBeGreaterThan(0);
+    }
+  }
+  const door = find('Door').position;
+  expect(shadeAt(door.x, door.z)).toBe(0);
+});
+
 test('all canopy materials use the seasonal swatches supplied by Blender', () => {
   const source = find('Sun').userData.palettes;
+  const mask = new Texture();
   for (const season of seasons) {
     const { materials, p } = passageMaterials(
       source,
-      new PointLight(),
+      find('DoorLight') as PointLight,
       sceneClimate(season, 'lunch', null),
-      { topColor: '535353', bottomColor: '05070b' },
+      find('Aperture') as Mesh,
+      { mask, projection },
     );
+    expect(materials.Ground.uniforms.treeShade.value).toBe(mask);
     const keys = new Set(Object.keys(materials));
     scene.traverse((node) => {
       if ('isMesh' in node) {
@@ -168,11 +201,38 @@ test('the opening has a top-down UV gradient and matches the dark Works canvas',
   const door = find('Aperture') as Mesh;
   const { position, uv } = door.geometry.attributes;
   expect(door.userData).toMatchObject({
-    topColor: '535353',
+    topColor: '1b0f4a',
     bottomColor: '05070b',
   });
   for (let i = 0; i < position.count; i++)
     expect(uv.getY(i)).toBe(position.getY(i) > 1 ? 0 : 1);
+});
+
+test('the same point light illuminates the aperture and the room after crossing', () => {
+  const aperture = find('Aperture') as Mesh;
+  const light = (find('DoorLight') as PointLight).clone();
+  const night = doorway(aperture, light, 1.15);
+  const noon = doorway(aperture, light, 0.25);
+  const initial = night.material.uniforms;
+  expect(initial.centre.value.x).toBeCloseTo(0.5);
+  expect(initial.centre.value.y).toBeLessThan(0);
+  expect(initial.strength.value).toBeGreaterThan(
+    noon.material.uniforms.strength.value,
+  );
+  expect(night.background).not.toBe(noon.background);
+  expect(night.background).toContain('linear-gradient(#1b0f4a, #05070b)');
+  light.position.x += 0.5;
+  light.position.z += light.position.z - night.planeZ;
+  const moved = doorway(aperture, light, 1.15);
+  expect(moved.material.uniforms.centre.value.x).toBeGreaterThan(0.5);
+  expect(moved.material.uniforms.strength.value).toBeCloseTo(
+    initial.strength.value / 4,
+  );
+  light.intensity = 0;
+  const unlit = doorway(aperture, light, 1.15);
+  expect(unlit.material.uniforms.strength.value).toBe(0);
+  expect(unlit.background).not.toBe(moved.background);
+  for (const scene of [night, noon, moved, unlit]) scene.material.dispose();
 });
 
 test('camera advances at a fixed FOV while the left hinge opens towards the viewer', () => {

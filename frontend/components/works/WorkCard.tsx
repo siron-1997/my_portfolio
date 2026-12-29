@@ -3,6 +3,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 
 import { expandCard } from '@/animations/works';
+import { SYMPHONY_COVER } from '@/constants/works';
 import { type WorkCard, workCategory } from '@/services/portfolio';
 import s from '@/styles/workCard.module.css';
 
@@ -37,6 +38,9 @@ export default function Tile({ card, index, total, home = false }: Props) {
   const Title = home ? 'h3' : 'h2';
   const isModel = card.slug.startsWith('3d/');
   const kind = index === 0 ? 'lead' : index < 3 ? 'side' : 'small';
+  const scene = card.image_url === SYMPHONY_COVER.src;
+  // The 3:1 panorama fills the image area by height on narrower cards.
+  const sceneSizes = index === 0 ? '(min-width: 768px) 1360px, 900px' : '750px';
 
   return (
     <ViewTransition
@@ -54,12 +58,12 @@ export default function Tile({ card, index, total, home = false }: Props) {
         onClick={isModel ? expandCard : undefined}
       >
         {card.image_url && (
-          <div className={s.media}>
+          <div className={s.media} data-scene={scene || undefined}>
             <Image
               src={card.image_url}
               alt={card.alternative_text || ''}
               fill
-              sizes={imageSizes(index, total)}
+              sizes={scene ? sceneSizes : imageSizes(index, total)}
               preload={!home && index === 0}
             />
           </div>

@@ -383,7 +383,8 @@ aperture_uv = aperture.uv_layers.new(name="Doorway")
 for loop in aperture.loops:
     aperture_uv.data[loop.index].uv = ((0,0),(1,0),(1,1),(0,1))[loop.vertex_index]
 opening = add(gateway,"Aperture",aperture,(0,0,-.001),parent=door)
-opening["topColor"] = "535353"
+# Match the violet halo in Works and its near-black page background.
+opening["topColor"] = "1b0f4a"
 opening["bottomColor"] = "05070b"
 lamp = bpy.data.lights.new("DoorLight", "POINT")
 light_color = tuple(((v+.055)/1.055)**2.4 for v in rgb("dda862"))

@@ -13,7 +13,7 @@ import disableScroll from '@/utils/disableScroll';
 type Props = {
   title: string;
   message: string;
-  background: 'black' | 'purple' | 'monochrome';
+  background: 'black' | 'purple';
   /** 実測値がない場合は回転のみ。 */
   percent?: number;
   /** 移動先の h1 と対応する場合だけ、見出しを引き継ぐ。 */
@@ -121,6 +121,7 @@ export default function Loading({
     <div
       className={s.loading}
       data-background={background}
+      data-loading-ring={active && percent === undefined ? '' : undefined}
       data-loading-visible={shown || undefined}
       data-heading={shared}
       data-done={!active || undefined}

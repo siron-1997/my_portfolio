@@ -4,10 +4,9 @@ import React, { type JSX, useState } from 'react';
 import dynamic from 'next/dynamic';
 
 import { PageHeader } from '@/components/common';
+import Loading from '@/components/common/Loading';
 import SceneBoundary from '@/components/common/SceneBoundary';
 import Portal from '@/components/home/Portal';
-import Works from '@/components/home/Works';
-import type { WorkCard } from '@/services/portfolio';
 import s from '@/styles/home.module.css';
 
 const World = dynamic(
@@ -15,12 +14,7 @@ const World = dynamic(
   { ssr: false },
 );
 
-type Props = {
-  /** 作品のサマリーリスト */
-  worksData: WorkCard[];
-};
-
-const HomeClient = React.memo(({ worksData }: Props): JSX.Element => {
+const HomeClient = React.memo((): JSX.Element => {
   /** Canvas の準備状態フラグ */
   const [isCanvasReady, setIsCanvasReady] = useState<boolean>(false);
 
@@ -49,11 +43,7 @@ const HomeClient = React.memo(({ worksData }: Props): JSX.Element => {
       >
         <div className={s.world_container}>
           {!isCanvasReady && (
-            <div
-              className={s.scenePreview}
-              role="status"
-              aria-label="風景を読み込んでいます"
-            />
+            <Loading title="Home" message="Loading..." background="black" />
           )}
           {/* Home の 3D ワールド */}
           <World
@@ -70,8 +60,6 @@ const HomeClient = React.memo(({ worksData }: Props): JSX.Element => {
           <Portal isCanvasReady={isCanvasReady} />
         </PageHeader>
       </SceneBoundary>
-      {/* 作品リスト */}
-      <Works data={worksData} />
     </>
   );
 });

@@ -1,7 +1,10 @@
 :root {
   --header-height: 65px;
+  --loading-delay: 150ms;
+  --loading-spin: loading-spin 1.3s linear var(--loading-delay) infinite;
   --background: #ffffff;
   --foreground: #171717;
+  --accent-mint: #7ef5e3;
   --text-normal: #ffffff;
   --border-dark-default: rgba(190, 190, 190, 0.4);
   --border-dark-hover: rgba(190, 190, 190, 0.8);
@@ -16,6 +19,12 @@
   --error-hover: #aa1d29;
   --navigation: #00ffff;
   --gray: #555555;
+}
+
+@keyframes loading-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 @media (prefers-color-scheme: dark) {

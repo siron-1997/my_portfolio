@@ -1,5 +1,7 @@
+import sharp from 'sharp';
 import { expect, test } from 'vitest';
 
+import { projectNotes } from '@/constants/projectNotes';
 import { portfolioCards, portfolioDetail } from '@/services/portfolio';
 
 const plane = {
@@ -62,6 +64,32 @@ test('keep Symphony discoverable without duplicate cards and respect the home li
     portfolioCards([{ ...plane, slug: 'symphony' }]).map((card) => card.slug),
   ).toEqual(['symphony', '3d/ar400']);
   expect(portfolioCards([plane], 1)).toHaveLength(1);
+});
+
+test('Symphony cards and the note use the same Home render with the correct dimensions', async () => {
+  const note = projectNotes.find((item) => item.slug === 'symphony')!;
+  const cover = note.cover.image;
+  const published = {
+    ...plane,
+    slug: note.slug,
+    description: '公開済みの本文',
+  };
+  for (const records of [[], [published]]) {
+    expect(portfolioCards(records)[0]).toMatchObject({
+      image_url: cover.src,
+      alternative_text: cover.alt,
+    });
+  }
+  expect(portfolioCards([published])[0].description).toBe(
+    published.description,
+  );
+  for (const picture of [cover, ...note.chapters.map((c) => c.visual.image)]) {
+    expect(await sharp('public' + picture.src).metadata()).toMatchObject({
+      format: 'webp',
+      width: picture.width,
+      height: picture.height,
+    });
+  }
 });
 
 test('AR400 appears once on Home and Works and uses the existing 3D filter', () => {

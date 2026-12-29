@@ -109,6 +109,7 @@ try {
       : [
           [390, 844, 'no-preference'],
           [568, 320, 'no-preference'],
+          [375, 667, 'reduce'],
         ]),
     [1280, 780, 'reduce'],
     [1280, 780, 'no-preference'],
@@ -134,14 +135,62 @@ try {
       await page.route('**/api/getCurrentWeather', (route) =>
         route.fulfill({ status: 204 }),
       );
-      const response = await page.goto(base);
-      assert.equal(response.status(), 200);
-      await page.getByRole('heading', { name: 'Symphony', level: 1 }).waitFor();
+      // 通信速度に左右されず、モデルを待つ間のリングを確認する。
+      const { promise, resolve } = Promise.withResolvers();
+      await page.route('**/Home_Passage.glb', async (route) => {
+        await promise;
+        await route.continue();
+      });
+      const loader = page.locator('main [data-loading-ring]');
+      const menuRing = page.locator(
+        'header button[aria-controls="site-menu"] svg',
+      );
+      try {
+        const response = await page.goto(base, {
+          waitUntil: 'domcontentloaded',
+        });
+        assert.equal(response.status(), 200);
+        await page
+          .getByRole('heading', { name: 'Symphony', level: 1 })
+          .waitFor();
+        assert.equal(await loader.getAttribute('data-background'), 'black');
+        if (width < 768) {
+          const state = await menuRing.evaluate((ring) => {
+            const spinner = document.querySelector(
+              'main [role="progressbar"] svg',
+            );
+            const style = getComputedStyle(ring);
+            const time = (element) =>
+              element.getAnimations()[0]?.currentTime ?? 0;
+            return {
+              filter: getComputedStyle(ring.parentElement).filter,
+              tint: style.color,
+              spinning: style.animationName !== 'none',
+              synchronized:
+                style.animation === getComputedStyle(spinner).animation &&
+                Math.abs(time(ring) - time(spinner)) < 20,
+            };
+          });
+          assert.deepEqual(state, {
+            filter: 'none',
+            tint: 'rgb(126, 245, 227)',
+            spinning: reducedMotion !== 'reduce',
+            synchronized: true,
+          });
+        }
+      } finally {
+        resolve();
+      }
       // 画面を操作する前に、雨のレイヤーとは別の3Dシーンが起動すること。
       await page.locator('canvas[data-passage]').waitFor();
-      await page
-        .locator('[aria-label="風景を読み込んでいます"]')
-        .waitFor({ state: 'detached' });
+      await loader.waitFor({ state: 'detached' });
+      if (width < 768)
+        assert.equal(
+          await menuRing.evaluate(
+            (ring) => getComputedStyle(ring).animationName,
+          ),
+          'none',
+        );
       assert.equal(
         await page.getByRole('button', { name: '空を3Dで体験する' }).count(),
         0,

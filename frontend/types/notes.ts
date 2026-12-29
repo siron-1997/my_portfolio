@@ -41,7 +41,11 @@ export type NoteTitle = {
 export type Note = NoteTitle & {
   lead?: string;
   cover?:
-    | { kind: 'scene'; image: Picture; placement?: 'above-title' }
+    | {
+        kind: 'scene';
+        image: Picture;
+        placement?: 'above-title' | 'beside-title';
+      }
     | { kind: 'screen'; image: Picture };
   action?: { label: string; href: `/${string}` | `https://${string}` };
   facts?: readonly { label: string; value: string }[];

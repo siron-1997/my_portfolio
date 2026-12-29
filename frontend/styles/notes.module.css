@@ -367,6 +367,29 @@ p + .action {
   }
 }
 
+/* 横長の風景は見出しの右に置き、縦画面では中央の扉を残す。 */
+.hero[data-cover='scene'] [data-placement='beside-title'] {
+  top: var(--header-height);
+  height: calc(410px - var(--header-height));
+}
+.hero[data-cover='scene'] [data-placement='beside-title'] img {
+  object-position: 50% 18%;
+  transform: none;
+}
+@media (max-width: 767px) {
+  .hero[data-cover='scene'] [data-placement='beside-title']::after {
+    background: linear-gradient(transparent 68%, #05070b);
+  }
+}
+@media (min-width: 768px) {
+  .hero[data-cover='scene'] [data-placement='beside-title'] {
+    left: 24%;
+    height: calc(100% - var(--header-height));
+    --shade: linear-gradient(90deg, #05070b, #05070bc9 14%, transparent 48%);
+    --fade: linear-gradient(transparent 70%, #05070b);
+  }
+}
+
 /* 写真と読み上げ順を一つに保ち、短い画面とスクリプトなしでは章ごとに置く。 */
 .chapters {
   container-type: inline-size;

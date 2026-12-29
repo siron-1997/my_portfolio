@@ -2,13 +2,17 @@ import {
   Color,
   DoubleSide,
   LinearSRGBColorSpace,
+  type Mesh,
   MeshBasicMaterial,
   type PointLight,
   ShaderMaterial,
+  type Texture,
   Vector3,
 } from 'three';
 
 import type { Climate, Season } from '@/utils/world/climate';
+
+import { doorway } from './doorway';
 
 type Palette = {
   sky: string[];
@@ -32,6 +36,10 @@ type Book = Record<Season, Record<Climate['palette'], Palette>>;
 const vertexShader = `
 varying vec3 w;
 varying float seed;
+#ifdef GROUND
+  uniform mat3 shadowProjection;
+  varying vec3 shadowUV;
+#endif
 #ifdef FACE_COLOR
   varying vec3 paint;
 #endif
@@ -52,11 +60,19 @@ void main(){
     flow=uv;
   #endif
   w=(modelMatrix*p).xyz;
+  #ifdef GROUND
+    shadowUV=shadowProjection*vec3(w.xz,1.);
+  #endif
   gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);
 }`;
 const fragmentShader = `
 varying vec3 w;
 varying float seed;
+#ifdef GROUND
+  uniform sampler2D treeShade;
+  uniform vec3 shadeStrength;
+  varying vec3 shadowUV;
+#endif
 #ifdef FACE_COLOR
   varying vec3 paint;
 #endif
@@ -120,6 +136,7 @@ void main(){
     #ifdef GROUND
       c*=1.-rain*.13*max(0.,n.y);
       c=mix(c,mist,snow*.48*smoothstep(.45,.97,n.y));
+      c*=1.-shadeStrength*texture2DProj(treeShade,shadowUV).r;
     #endif
     c+=lampColor*lampOnGround*exp(-dot(q,q)/62.)*(.35+.65*max(0.,dot(n,normalize(q))));
   #endif
@@ -162,10 +179,12 @@ export function passageMaterials(
   source: string,
   light: PointLight,
   climate: Climate,
-  doorway: { topColor: string; bottomColor: string },
+  aperture: Mesh,
+  shade: { mask: Texture; projection: number[] },
 ) {
   const palette: Book = JSON.parse(source);
   const p = palette[climate.season][climate.palette];
+  const room = doorway(aperture, light, p.light[2]);
   const shared = {
     depthColors: { value: p.depth.map(color) },
     highlight: { value: color(p.highlight) },
@@ -259,8 +278,16 @@ export function passageMaterials(
         void main(){ gl_FragColor=vec4(tint,opacity); }`,
     });
   }
+  // Only the ground samples the bake. The door light and fog are added later.
+  const ground = surface('000000', 0, 1, { GROUND: 1 });
+  const strength = climate.palette === 'night' ? 0.42 : climate.thick ? 0.5 : 1;
+  ground.uniforms.shadowProjection = { value: shade.projection };
+  ground.uniforms.treeShade = { value: shade.mask };
+  ground.uniforms.shadeStrength = {
+    value: new Vector3(0.4, 0.34, 0.24).multiplyScalar(strength),
+  };
   const materials = {
-    Ground: surface('000000', 0, 1, { GROUND: 1 }),
+    Ground: ground,
     Water: surface(p.river, 0.92, 2.4, { WATER: 1 }),
     Needles: surface(p.tree, 0.83, 1, { TREES: 1 }),
     Bark: surface(p.trunk, 1, 1.4),
@@ -269,28 +296,7 @@ export function passageMaterials(
     Rock: surface(p.rock, 0.85),
     Paint: surface('000000', 1, 1.6, { DOOR: 1, FACE_COLOR: 1 }),
     // The opaque opening stays behind the outward-swinging panel.
-    Portal: new ShaderMaterial({
-      side: DoubleSide,
-      toneMapped: false,
-      uniforms: {
-        high: { value: color(doorway.topColor) },
-        low: { value: color(doorway.bottomColor) },
-      },
-      // Follow the opening's UVs until it fills the view, then match the
-      // screen-space CSS ramp used while the WebGL scene is asleep.
-      vertexShader: `
-        varying float ramp;
-        void main(){
-          vec4 clip=projectionMatrix*modelViewMatrix*vec4(position,1.);
-          float screenY=.5+.5*clip.y/clip.w;
-          ramp=mix(screenY,1.-uv.y,smoothstep(4.5,11.,clip.w));
-          gl_Position=clip;
-        }`,
-      fragmentShader: `
-        varying float ramp;
-        uniform vec3 low,high;
-        void main(){gl_FragColor=vec4(mix(low,high,clamp(ramp,0.,1.)),1.);}`,
-    }),
+    Portal: room.material,
     Disc: flat(p.disc),
     Stars: flat('fff9e4', 0.83 * (1 - climate.cover)),
     Cloud: new ShaderMaterial({
@@ -332,5 +338,5 @@ export function passageMaterials(
       )
       .join(',') +
     ')';
-  return { materials, sky, p, shared };
+  return { materials, sky, p, shared, room };
 }

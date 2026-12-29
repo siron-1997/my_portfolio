@@ -139,6 +139,9 @@ const Rain = memo(function Rain({
     const drops = rainField(amount, width, height);
     let lens: ReturnType<typeof windowDrops> | undefined;
     const layer = canvas.parentElement!;
+    // The narrower portrait view reaches the room earlier. Clear the
+    // blue glass tint before the warm light fills the screen.
+    const clearAt = width < height ? 1.15 : 1.21;
     let lastFocus = -1;
     let frame = 0;
     let previous = performance.now();
@@ -149,7 +152,7 @@ const Rain = memo(function Rain({
       // Rack focus back to the door while approaching its opening.
       const focus = Math.max(
         0,
-        Math.min(1, (1.21 - window.scrollY / height) / 0.52),
+        Math.min(1, (clearAt - window.scrollY / height) / (clearAt - 0.69)),
       );
       if (focus !== lastFocus) {
         lastFocus = focus;
@@ -172,6 +175,7 @@ const Rain = memo(function Rain({
   return (
     <div
       className={s.rain_container}
+      hidden={isInsideRoom}
       aria-hidden="true"
       data-glass={visible && glass ? '' : undefined}
       style={

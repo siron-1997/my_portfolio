@@ -66,7 +66,9 @@ function Introduction({ note }: { note: Note }) {
               alt={cover.image.alt}
               sizes={
                 cover.kind === 'scene'
-                  ? '100vw'
+                  ? cover.placement === 'beside-title'
+                    ? '(max-width: 767px) 1035px, max(76vw, 1950px)'
+                    : '100vw'
                   : '(max-width: 767px) calc(100vw - 40px), min(63vw, 900px)'
               }
               preload

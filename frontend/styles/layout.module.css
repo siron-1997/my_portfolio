@@ -1,7 +1,7 @@
 .header,
 .footer {
   --surface: #05070b;
-  --accent: #7ef5e3;
+  --accent: var(--accent-mint);
   --rule: rgba(255, 255, 255, 0.14);
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   --gutter: 20px;
@@ -58,12 +58,16 @@ body:has([data-product-tour]) .header {
 }
 .toggle {
   width: 44px;
+  appearance: none;
+  padding: 0;
   border: none;
   background: none;
   cursor: pointer;
 }
 .toggle .ring {
   width: 44px;
+  height: 44px;
+  transform-origin: center;
   stroke-width: 3;
 }
 .toggle span {
@@ -80,8 +84,12 @@ body:has([data-product-tour]) .header {
   height: 2px;
   background: white;
 }
-.toggle[aria-expanded='false'] .arc {
-  stroke-dasharray: 30 20 30 20;
+/* 同じ長さの半周を2本使い、両側の隙間を同時に閉じる。 */
+.toggle .arc {
+  stroke-dasharray: 30 20;
+}
+.toggle[aria-expanded='true'] .arc {
+  stroke-dasharray: 50 0;
 }
 .toggle span::before {
   transform: translateY(-4px);
@@ -391,6 +399,10 @@ body:has(main [data-loading-visible]) .navigation a[aria-current] .arc {
   }
 }
 @media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+  /* 中央と同時に回し、メニューの開閉でも回転の起点を変えない。 */
+  body:has(main [data-loading-ring]) .toggle .ring {
+    animation: var(--loading-spin);
+  }
   .menu {
     transition:
       clip-path 600ms var(--ease),

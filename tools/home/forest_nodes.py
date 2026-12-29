@@ -5,6 +5,8 @@ from pathlib import Path
 
 import bpy
 
+from tree_shadows import bake_tree_shadows
+
 # The same fields control all three layouts. No input tree positions or height map.
 #                       seed min gap density bank moist band dry share slope limit timberline
 #                       grove scale  gaps   height   clearing   first row (Y)   near rate
@@ -322,6 +324,8 @@ def export(host, destination, report=None):
                 ob.scale = row['scale']
                 ob.rotation_euler.z = row['yaw']
         bpy.context.view_layer.update()
+        bake_tree_shadows(scene.objects['Terrain'], staging.objects, rows,
+                          destination.with_name(destination.stem + '_shade.png'))
         for ob in original+list(staging.objects):
             ob.hide_set(False)
             ob.select_set(True)

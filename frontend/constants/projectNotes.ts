@@ -1,3 +1,4 @@
+import { SYMPHONY_COVER } from '@/constants/works';
 import type { PublishedNote } from '@/types/notes';
 
 // 並び順がそのまま「次の作品」の順番。最後からは先頭に戻る。
@@ -182,12 +183,8 @@ export const projectNotes = [
     lead: '同じ扉に向かう道も、訪れる場所と時間によって空の色が変わります。',
     cover: {
       kind: 'scene',
-      image: {
-        src: '/images/symphony.svg',
-        alt: '星空と水面の間に浮かぶ扉のイメージイラスト',
-        width: 800,
-        height: 600,
-      },
+      placement: 'beside-title',
+      image: SYMPHONY_COVER,
     },
     action: {
       label: 'トップで体験する',
@@ -213,7 +210,7 @@ export const projectNotes = [
           kind: 'scene',
           image: {
             src: '/images/notes/symphony-1.webp',
-            alt: '晴れた昼の丘に立つ扉',
+            alt: '春の昼、新緑の木々の間から見える木の扉と川',
             width: 1600,
             height: 1000,
           },
@@ -226,7 +223,7 @@ export const projectNotes = [
           kind: 'scene',
           image: {
             src: '/images/notes/symphony-2.webp',
-            alt: '夕焼けの空と山と川の風景',
+            alt: '秋の森の奥で山の稜線に沈む夕日',
             width: 1600,
             height: 1000,
           },
@@ -239,7 +236,7 @@ export const projectNotes = [
           kind: 'scene',
           image: {
             src: '/images/notes/symphony-3.webp',
-            alt: '雨の日の扉',
+            alt: '手前の雨粒越しに見える、開いた扉と紫色の室内',
             width: 1600,
             height: 1000,
           },
@@ -252,7 +249,7 @@ export const projectNotes = [
           kind: 'scene',
           image: {
             src: '/images/notes/symphony-4.webp',
-            alt: '既定の夜空と山と川の風景',
+            alt: '夏の星空と月の下で、足元まで明るく照らされた扉',
             width: 1600,
             height: 1000,
           },

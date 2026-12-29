@@ -3,15 +3,18 @@
 import { useLayoutEffect, useMemo, useRef } from 'react';
 
 import { useGLTF } from '@react-three/drei';
-import { useFrame, useThree } from '@react-three/fiber';
+import { useFrame, useLoader, useThree } from '@react-three/fiber';
 import {
   type Group,
   InstancedMesh,
+  LinearFilter,
   MathUtils,
   Mesh,
   PerspectiveCamera,
   type PointLight,
-  Vector3,
+  RedFormat,
+  type Texture,
+  TextureLoader,
 } from 'three';
 
 import type { useCreateStore } from '@/components/home/World/debug';
@@ -34,21 +37,38 @@ type Props = {
   onInsideRoomChange: (inside: boolean) => void;
 };
 
-function prepare(source: Group, climate: Climate, reduced: boolean) {
+// The bake is already filtered and denser in the foreground. Upload one R8
+// channel without a mip chain, once for all seasons and weather conditions.
+class ShadeLoader extends TextureLoader {
+  override load(...args: Parameters<TextureLoader['load']>) {
+    const texture = super.load(...args);
+    texture.format = RedFormat;
+    texture.minFilter = LinearFilter;
+    texture.generateMipmaps = false;
+    return texture;
+  }
+}
+
+const shadePath = '/models/gltf/Home_Passage_shade.png';
+if (typeof window !== 'undefined') useLoader.preload(ShadeLoader, shadePath);
+
+function prepare(
+  source: Group,
+  climate: Climate,
+  reduced: boolean,
+  shade: Texture,
+) {
   const root = source.clone(true);
   const find = (name: string) => root.getObjectByName(name)!;
   const hinge = find('Hinge'),
-    aperture = find('Aperture'),
+    aperture = find('Aperture') as Mesh,
     sun = find('Sun');
-  const doorway = {
-    topColor: aperture.userData.topColor,
-    bottomColor: aperture.userData.bottomColor,
-  };
-  const { materials, shared, p, sky } = passageMaterials(
+  const { materials, shared, p, sky, room } = passageMaterials(
     sun.userData.palettes,
     find('DoorLight') as PointLight,
     climate,
-    doorway,
+    aperture,
+    { mask: shade, projection: find('Terrain').userData.shadowProjection },
   );
   root.traverse((node) => {
     if (node instanceof Mesh)
@@ -75,7 +95,6 @@ function prepare(source: Group, climate: Climate, reduced: boolean) {
     (climate.season === 'spring' ||
       climate.season === 'autumn' ||
       (climate.season === 'summer' && night));
-  const planeZ = aperture.getWorldPosition(new Vector3()).z;
   return {
     root,
     hinge,
@@ -83,8 +102,7 @@ function prepare(source: Group, climate: Climate, reduced: boolean) {
     sun,
     shared,
     sky,
-    doorway,
-    planeZ,
+    room,
     dispose() {
       Object.values(materials).forEach((m) => m.dispose());
       root.traverse((node) => {
@@ -106,9 +124,10 @@ export default function RigCamera({
     false,
     false,
   );
+  const shade = useLoader(ShadeLoader, shadePath);
   const stage = useMemo(
-    () => prepare(source, climate, reduced),
-    [source, climate, reduced],
+    () => prepare(source, climate, reduced, shade),
+    [source, climate, reduced, shade],
   );
   const { gl, scene, camera, size, invalidate } = useThree();
   const progress = useRef({
@@ -168,11 +187,8 @@ export default function RigCamera({
       stage.sky,
     );
     gl.domElement.setAttribute('data-passage', '');
-    gl.domElement.style.setProperty('--room-top', '#' + stage.doorway.topColor);
-    gl.domElement.style.setProperty(
-      '--room-bottom',
-      '#' + stage.doorway.bottomColor,
-    );
+    gl.domElement.style.setProperty('--room-image', stage.room.background);
+    gl.domElement.style.setProperty('--room-bottom', stage.room.bottom);
     gl.domElement.parentElement?.style.removeProperty('--flash');
     restore();
     window.addEventListener('scroll', scroll, { passive: true });
@@ -210,7 +226,7 @@ export default function RigCamera({
         size.width,
         size.height,
       );
-      const inside = throughDoor(pose, camera.aspect, stage.planeZ);
+      const inside = throughDoor(pose, camera.aspect, stage.room.planeZ);
       stage.root.visible = !inside;
       gl.domElement.toggleAttribute('data-through', inside);
       if (inside !== state.inside) {

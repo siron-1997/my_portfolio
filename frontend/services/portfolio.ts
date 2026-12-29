@@ -1,4 +1,4 @@
-import { FEATURED_SLUGS } from '@/constants/works';
+import { FEATURED_SLUGS, SYMPHONY_COVER } from '@/constants/works';
 import type { WorkDetail, WorkSummary } from '@/types/api';
 
 export type WorkCard = Pick<
@@ -17,8 +17,8 @@ const symphony: WorkCard = {
   description:
     '天気と時間で表情を変える3D空間。スクロールで扉を開き、部屋の中へ進みます。',
   slug: 'symphony',
-  image_url: '/images/symphony.svg',
-  alternative_text: '星空と水面の間に光る一枚の扉',
+  image_url: SYMPHONY_COVER.src,
+  alternative_text: SYMPHONY_COVER.alt,
   category_key: 'web-1',
   category_name: 'web',
 };
@@ -60,23 +60,29 @@ export function portfolioCards(
   works: WorkSummary[],
   limit?: number,
 ): WorkCard[] {
-  const cards: WorkCard[] = works.map((work) =>
-    work.slug === '3d/rc_plane'
-      ? {
-          ...work,
-          image_url:
-            work.image_url?.endsWith('/rc_plane.png') ||
-            work.image_url?.endsWith('/rc_plane')
-              ? '/images/rc-plane-2.webp'
-              : work.image_url,
-          description: publishedCopy(work.description, planeDescription),
-          alternative_text:
-            !work.alternative_text || work.alternative_text === 'rc_plane'
-              ? 'RC Plane 2 の機体'
-              : work.alternative_text,
-        }
-      : work,
-  );
+  const cards: WorkCard[] = works.map((work) => {
+    // Symphony の表紙はサイト本体の 3D シーンと一緒に更新する。
+    if (work.slug === symphony.slug)
+      return {
+        ...work,
+        image_url: symphony.image_url,
+        alternative_text: symphony.alternative_text,
+      };
+    if (work.slug !== '3d/rc_plane') return work;
+    return {
+      ...work,
+      image_url:
+        work.image_url?.endsWith('/rc_plane.png') ||
+        work.image_url?.endsWith('/rc_plane')
+          ? '/images/rc-plane-2.webp'
+          : work.image_url,
+      description: publishedCopy(work.description, planeDescription),
+      alternative_text:
+        !work.alternative_text || work.alternative_text === 'rc_plane'
+          ? 'RC Plane 2 の機体'
+          : work.alternative_text,
+    };
+  });
   if (!cards.some((card) => card.slug === symphony.slug)) cards.push(symphony);
   if (!cards.some((card) => card.slug === '3d/ar400')) {
     cards.splice(1, 0, {
