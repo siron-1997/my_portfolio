@@ -14,7 +14,13 @@ const titles: Record<string, string> = {
 export default function LoadingPage() {
   const path = usePathname();
   const heading =
-    path === '/works' ? 'works' : path === '/about' ? 'about' : undefined;
+    path === '/works'
+      ? 'works'
+      : path === '/about'
+        ? 'about'
+        : path === '/contact'
+          ? 'contact'
+          : undefined;
   // 3Dはモデル側で進捗を表示。制作ノートでは上部バーだけを使う。
   if (path.startsWith('/works/'))
     return (

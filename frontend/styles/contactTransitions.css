@@ -1,0 +1,31 @@
+/* リング自体の回転角も含め、元の SVG から移動先の SVG へ補間する。 */
+::view-transition-group(.contact-title),
+::view-transition-group(.contact-progress) {
+  animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+::view-transition-group(.contact-title) {
+  animation-duration: 750ms;
+}
+::view-transition-group(.contact-progress) {
+  animation-duration: 850ms;
+}
+::view-transition-old(contact-heading),
+::view-transition-old(contact-ring) {
+  animation: none;
+  opacity: 0;
+}
+::view-transition-new(contact-heading),
+::view-transition-new(contact-ring) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-new(contact-heading) {
+  height: 100%;
+  object-fit: contain;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(.contact-title),
+  ::view-transition-group(.contact-progress) {
+    animation-duration: 0s;
+  }
+}

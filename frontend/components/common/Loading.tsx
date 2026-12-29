@@ -17,7 +17,7 @@ type Props = {
   /** 実測値がない場合は回転のみ。 */
   percent?: number;
   /** 移動先の h1 と対応する場合だけ、見出しを引き継ぐ。 */
-  heading?: 'works' | 'about';
+  heading?: 'works' | 'about' | 'contact';
   /** 3D描画の準備が完了したら false に切り替える。 */
   active?: boolean;
   children?: ReactNode;
@@ -25,11 +25,12 @@ type Props = {
 
 function Ring({
   percent,
-  toPortrait,
+  heading,
 }: {
   percent?: number;
-  toPortrait: boolean;
+  heading?: Props['heading'];
 }) {
+  const shared = heading === 'about' || heading === 'contact';
   return (
     <div
       className={s.ring}
@@ -38,11 +39,17 @@ function Ring({
       aria-valuenow={percent}
     >
       <ViewTransition
-        name={toPortrait ? 'about-ring' : 'auto'}
+        name={shared ? heading + '-ring' : 'auto'}
         default="none"
-        share={toPortrait ? 'about-rim' : 'none'}
+        share={
+          shared
+            ? heading === 'about'
+              ? 'about-rim'
+              : 'contact-progress'
+            : 'none'
+        }
         onShare={({ name }) => {
-          // React は遷移元で onShare を通知する。対応した縁だけを二つの弧から始める。
+          // React は遷移元で onShare を通知する。対応した輪だけを二つの弧から始める。
           document.getElementById(name)?.setAttribute('data-shared', '');
         }}
       >
@@ -133,7 +140,7 @@ export default function Loading({
           </div>
           {children}
         </div>
-        <Ring percent={percent} toPortrait={shared === 'about'} />
+        <Ring percent={percent} heading={shared} />
       </div>
     </div>
   );
