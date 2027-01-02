@@ -43,6 +43,14 @@ const REACH = 1 / (2 * Math.tan((FOV * RAD) / 2));
 const PIVOT = new T.Vector3(0, 0.19, -0.1);
 /** 脚の動きのうち、たたみ終わるまでの秒数 */
 const FOLD_TIME = 1.25;
+/** 車輪で立ったときの機首上げ（度） */
+const STANCE = 1.72;
+/** 面光源を映す材質 */
+const LIT = ['M_Skin', 'M_Inner', 'M_Duct', 'M_Mouth_White', 'M_Mouth_Red'];
+/** 中身を見せるときに透かす外側の材質 */
+const SHELL = ['M_Skin', 'M_Inner'];
+/** 閉じた機体では見えない中身の材質 */
+const INSIDE = ['M_Inner', 'M_Battery', 'M_Board', 'M_Servo', 'M_Fan'];
 
 type Lamp = {
   group: 'Navigation' | 'Beacon' | 'Strobe' | 'Landing';
@@ -50,10 +58,10 @@ type Lamp = {
 };
 
 /** 動きのデータから、舵の回転軸といちばん大きく動いたときの角度を取り出す */
-function hinge(clips: T.AnimationClip[], name: string) {
+function hinge(clips: T.AnimationClip[], motion: string, name: string) {
   const track = clips
-    .find((clip) => clip.name === `AS_${name}_S_N`)
-    ?.tracks.find((item) => item.name.endsWith('.quaternion'));
+    .find((clip) => clip.name === motion)
+    ?.tracks.find((item) => item.name === `${name}.quaternion`);
   if (!track) throw new Error(`${name} の動きがありません`);
   const at = Math.round(track.times.length / 4) * 4;
   const [x, y, z, w] = track.values.slice(at, at + 4);
@@ -175,6 +183,7 @@ export function start(
       plane.add(model);
       scene.add(plane);
       const skins = new Set<T.MeshStandardMaterial>();
+      const ghost = { value: 0 };
       model.traverse((o) => {
         if (!(o instanceof T.Mesh)) return;
         o.layers.enable(1);
@@ -182,55 +191,76 @@ export function start(
         o.material.envMap = environment.texture;
         skins.add(o.material);
       });
-      const body = model.getObjectByName('SM_BodyC') as T.Mesh<
-        T.BufferGeometry,
-        T.MeshStandardMaterial
-      >;
-      boxes.apply(body.material);
+      for (const material of skins)
+        if (LIT.includes(material.name))
+          boxes.apply(
+            material,
+            SHELL.includes(material.name) ? ghost : undefined,
+          );
       const part = (name: string) => {
         const found = model.getObjectByName(name);
         if (!found) throw new Error(`${name} がありません`);
         return found;
       };
 
-      /** 左の翼は R の付いた部品。名前は正面から見た左右になっている */
+      /** L が機体の左。正面から見ると右側にある */
       const surfaces = (
         [
-          ['SM_AileronR', 'AileronR', 'HorizontalStabilizerAR', ''],
-          ['SM_AileronL', 'AileronL', 'HorizontalStabilizerAL', ''],
-          [
-            'SM_HorizontalStabilizerR',
-            'AileronHR',
-            'HorizontalStabilizerR',
-            '',
-          ],
-          [
-            'SM_HorizontalStabilizerL',
-            'AileronHL',
-            'HorizontalStabilizerL',
-            '',
-          ],
-          ['SM_VerticalStabilizerR', '', '', 'VerticalStabilizerR'],
-          ['SM_VerticalStabilizerL', '', '', 'VerticalStabilizerL'],
+          ['SM_AileronL', 'AS_Roll', '', ''],
+          ['SM_AileronR', 'AS_Roll', '', ''],
+          ['SM_TailplaneL', 'AS_Roll', 'AS_Pitch', ''],
+          ['SM_TailplaneR', 'AS_Roll', 'AS_Pitch', ''],
+          ['SM_FinL', '', '', 'AS_Yaw'],
+          ['SM_FinR', '', '', 'AS_Yaw'],
         ] as const
       ).map(([name, ...clips]) => ({
         object: part(name),
-        moves: clips.map((clip) => clip && hinge(animations, clip)),
+        moves: clips.map((clip) => clip && hinge(animations, clip, name)),
       }));
-      const gears = animations
-        .filter(({ name }) => /^AS_LandingGear.*_S_N$/.test(name))
-        .map(({ tracks }) => {
-          const track = tracks.find(({ name }) => name.endsWith('.quaternion'));
-          if (!track) throw new Error('脚の動きがありません');
-          return {
-            object: part(track.name.split('.')[0]),
-            curve: new T.QuaternionLinearInterpolant(
-              track.times,
-              track.values,
-              4,
-            ),
-          };
-        });
+      /** 脚と扉、2つをつなぐ棒。棒は両端が動くので、位置も変わる */
+      const gear = animations.find(({ name }) => name === 'AS_Gear');
+      if (!gear) throw new Error('脚の動きがありません');
+      const gears = gear.tracks.map((track) => {
+        const [name, kind] = track.name.split('.');
+        const Curve =
+          kind === 'quaternion'
+            ? T.QuaternionLinearInterpolant
+            : T.LinearInterpolant;
+        return {
+          object: part(name),
+          kind,
+          curve: new Curve(track.times, track.values, track.getValueSize()),
+        };
+      });
+      /** 分解したときに離れる向きと距離。親に付いた部品は親からの差になっている */
+      const pieces: { object: T.Object3D; rest: T.Vector3; away: T.Vector3 }[] =
+        [];
+      const inside: T.Object3D[] = [];
+      model.traverse((object) => {
+        const { explode } = object.userData as {
+          explode?: [number, number, number];
+        };
+        if (explode)
+          pieces.push({
+            object,
+            rest: object.position.clone(),
+            away: new T.Vector3(...explode),
+          });
+        if (
+          object instanceof T.Mesh &&
+          !object.children.length &&
+          INSIDE.includes(object.material.name)
+        )
+          inside.push(object);
+      });
+      const mouth = ['White', 'Red', 'Dark'].map(
+        (name) =>
+          part(`SM_Mouth_${name}`) as T.Mesh<
+            T.BufferGeometry,
+            T.MeshStandardMaterial
+          >,
+      );
+      for (const { material } of mouth) material.transparent = true;
 
       const lamps = model.children
         .filter((o) => o.name.startsWith('Lit_'))
@@ -256,6 +286,17 @@ export function start(
           model.remove(object);
           return { info, lens, halo, light, level: 0 };
         });
+
+      const shell = [...skins].filter(({ name }) => SHELL.includes(name));
+      /** 透かす間だけ半透明にする。ふだんは奥の面を描かずに済む */
+      const see = (through: boolean) => {
+        for (const material of shell) {
+          if (material.transparent === through) continue;
+          material.transparent = through;
+          material.depthWrite = !through;
+          material.needsUpdate = true;
+        }
+      };
 
       const find = <E extends Element>(q: string) => [
         ...root.querySelectorAll<E>(q),
@@ -284,6 +325,8 @@ export function start(
         pitch: 0,
         yaw: 0,
         night: 0,
+        parts: 0,
+        mouth: 0,
         lift: 0,
         spin: 0,
       };
@@ -322,9 +365,8 @@ export function start(
         const chapter = chapters.findLastIndex((at) => t >= at - 0.001);
         if (chapter !== lastChapter) onChapter((lastChapter = chapter));
         const end = chapter === chapters.length - 1;
-        const [fold, roll, pitch, yaw, night, turn] = input.buttons.map(
-          (on) => end && on,
-        );
+        const [fold, roll, pitch, yaw, night, parts, teeth, turn] =
+          input.buttons.map((on) => end && on);
         free = turn;
         if (!free) {
           drag = false;
@@ -339,7 +381,9 @@ export function start(
         hand.pitch = ease(hand.pitch, Number(pitch) * wave, 9);
         hand.yaw = ease(hand.yaw, Number(yaw) * wave, 9);
         hand.night = ease(hand.night, Number(night), 6);
-        hand.lift = ease(hand.lift, Number(fold || moving), 4);
+        hand.parts = ease(hand.parts, Number(parts), 3);
+        hand.mouth = ease(hand.mouth, Number(teeth), 6);
+        hand.lift = ease(hand.lift, Number(fold || parts || moving), 4);
         hand.spin = ease(hand.spin, Number(turn), 4);
         lean.bank = ease(lean.bank, 22 * hand.roll, 2.6);
         lean.nose = ease(lean.nose, 12 * hand.pitch, 2.6);
@@ -386,9 +430,25 @@ export function start(
         }
 
         const flight = flightAt(t);
-        const gearTime = Math.max(flight.fold, hand.fold) * FOLD_TIME;
-        for (const { object, curve } of gears)
-          object.quaternion.fromArray(curve.evaluate(gearTime));
+        const folded = Math.max(flight.fold, hand.fold);
+        const apart = Math.max(flight.parts, hand.parts);
+        const shut = apart < 0.001 && folded > 0.999 && !flight.ghost;
+        ghost.value = flight.ghost;
+        see(flight.ghost > 0);
+        for (const object of inside) object.visible = !shut;
+        for (const { object, rest } of pieces) object.position.copy(rest);
+        for (const { object, kind, curve } of gears) {
+          const value = curve.evaluate(folded * FOLD_TIME);
+          if (kind === 'quaternion') object.quaternion.fromArray(value);
+          else if (kind === 'position') object.position.fromArray(value);
+        }
+        if (apart)
+          for (const { object, away } of pieces)
+            object.position.addScaledVector(away, apart);
+        for (const mesh of mouth) {
+          mesh.visible = hand.mouth > 0.004;
+          mesh.material.opacity = hand.mouth;
+        }
         const inputs = [
           flight.roll + hand.roll,
           flight.pitch + hand.pitch,
@@ -405,8 +465,10 @@ export function start(
         const lift = flight.lift + 0.34 * hand.lift;
         plane.position.copy(PIVOT);
         plane.position.y += lift;
+        /** 床に立つ間だけ、車輪の高さの差のぶん機首を上げる */
+        const stance = STANCE * (1 - folded) * (1 - span(lift, 0, 0.12));
         plane.rotation.set(
-          -(flight.nose + lean.nose) * RAD,
+          -(flight.nose + lean.nose + stance) * RAD,
           (flight.head + lean.head) * RAD,
           -(flight.bank + lean.bank) * RAD,
         );
@@ -417,18 +479,21 @@ export function start(
         /** 自由に回すときは、真横を向いても機首が切れないところまで引く */
         const normalHeight =
           (mobile ? (s.narrow * h) / w : s.wide / Math.min(w / h, 16 / 9)) *
-          (1 + 0.16 * hand.spin);
+          (1 + 0.16 * hand.spin + 0.34 * hand.parts);
         const trim = mobile ? 0 : Math.max(0, Math.min(1, (600 - h) / 280));
-        const rollView = pulse(t, 5.5, 5.95, 6.34, 6.64);
+        const rollView = pulse(t, 7.5, 7.95, 8.34, 8.64);
         // 翼幅の矢印と旋回時の両翼を、固定ヘッダーと操作帯の間に収める。
         const measured = pulse(t, 1.5, 1.88, 2.3, 2.65);
-        const banked = pulse(t, 6.34, 6.68, 7, 7.36);
+        const banked = pulse(t, 8.34, 8.68, 9, 9.36);
         const fit = mobile ? 0 : measured + banked;
         const height = area
           ? Math.max(
               normalHeight,
-              ((1.48 + 0.14 * hand.spin) * h) / area.width,
-              ((0.82 + 0.82 * hand.spin + (0.4 * Math.abs(lean.bank)) / 22) *
+              ((1.48 + 0.14 * hand.spin + 0.8 * hand.parts) * h) / area.width,
+              ((0.82 +
+                0.82 * hand.spin +
+                0.42 * hand.parts +
+                (0.4 * Math.abs(lean.bank)) / 22) *
                 h) /
                 area.height,
             )
@@ -505,7 +570,7 @@ export function start(
             toLamp.applyQuaternion(inverse.copy(plane.quaternion).invert());
             on *= span(toLamp.z, 0.1, 0.75);
           }
-          on *= awake;
+          on *= awake * (1 - apart) * (1 - flight.ghost);
           lens.material.emissiveIntensity = Math.min(on, 1) * 4;
           halo.visible = on > 0.004;
           halo.material.uniforms.power.value = on;
@@ -516,7 +581,7 @@ export function start(
               info.group
             ];
           if (light)
-            light.intensity = on * (info.group === 'Strobe' ? 0.35 : 0.06);
+            light.intensity = on * (info.group === 'Strobe' ? 0.35 : 0.035);
         }
 
         behind.material.uniforms.level.value = s.back * level;
@@ -592,6 +657,9 @@ export function start(
       };
       /** 途中で初めて出る部品で画面が止まらないよう、描画の準備を先に済ませる */
       camera.position.set(0, 0.2, 5);
+      see(true);
+      await renderer.compileAsync(scene, camera);
+      see(false);
       await renderer.compileAsync(scene, camera);
       if (closed) return;
       startTime = last = performance.now();

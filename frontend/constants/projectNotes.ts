@@ -25,24 +25,37 @@ export const projectNotes = [
     facts: [
       {
         label: '担当範囲',
-        value: '機体の造形・可動部のアニメーション・3Dビューアの実装',
+        value: '機体の設計・可動部のアニメーション・3Dビューアの実装',
       },
       {
         label: '制作環境',
-        value: 'Blender / Three.js / GSAP',
+        value: '3D CAD / Blender / Three.js / GSAP',
       },
     ],
     english:
-      'Scroll through one flight, from takeoff to landing, to see how the landing gear, control surfaces and lights work. At the end, use the buttons to move each part yourself, or drag to turn the aircraft.',
+      'A radio-controlled jet designed to be built from 110 3D-printed parts. Scroll through one flight, from takeoff to landing, to see what is inside and how the landing gear, control surfaces and lights work. At the end, use the buttons to move each part, take the aircraft apart, or drag to turn it.',
     chapters: [
       {
         title: '機体をつくる',
-        body: 'コンセプトRC飛行機の輪郭は、見る方向によって大きく変わります。まずは翼を真横から眺めてみてください。次に視点を下へ回すと、胴体の中に車輪を収めるための空間が見えてきます。',
+        body: '家庭用の3Dプリンターで作ることを前提に、断面の形から面を張って設計しました。全長1364mmの機体は110個の部品に分かれます。1つずつ25cm角に収まるので、大きな機械がなくても印刷でき、傷んだ部品だけを取り替えられます。',
         visual: {
           kind: 'scene',
           image: {
             src: '/images/notes/rc-plane-2-1.webp',
-            alt: '真横から見た薄い機体',
+            alt: '110個の部品に分かれた機体',
+            width: 1600,
+            height: 1000,
+          },
+        },
+      },
+      {
+        title: '薄い胴体に収める',
+        body: '推力は、直径90mmの電動ファンひとつです。左右の口から吸った空気を胴体の中で合わせ、後ろへ送ります。電池、舵を動かす7個のモーター、折りたたむ脚も、厚さ約14cmの機体の中です。舵をつなぐ棒やネジは、外から見えないところに置きました。',
+        visual: {
+          kind: 'scene',
+          image: {
+            src: '/images/notes/rc-plane-2-2.webp',
+            alt: '外側を透かして見える電動ファンと電池',
             width: 1600,
             height: 1000,
           },
@@ -50,11 +63,11 @@ export const projectNotes = [
       },
       {
         title: '動きを部品ごとに分ける',
-        body: 'Blenderで左右のエルロンや脚を別々に動かせるようにし、動きと機体の形をひとつのGLBファイルにまとめました。ブラウザでは、スクロールした量に合わせてThree.jsで脚と舵を動かします。',
+        body: 'Blenderで舵、脚、ふたを別々に動かせるようにし、動きと機体の形をひとつのGLBファイルにまとめました。脚とふたは棒でつながっているので、棒の位置まで合わせて動かします。ブラウザでは、スクロールした量に合わせてThree.jsで再生します。',
         visual: {
           kind: 'scene',
           image: {
-            src: '/images/notes/rc-plane-2-2.webp',
+            src: '/images/notes/rc-plane-2-3.webp',
             alt: '左右の舵が逆向きに動く機体',
             width: 1600,
             height: 1000,
@@ -67,7 +80,7 @@ export const projectNotes = [
         visual: {
           kind: 'scene',
           image: {
-            src: '/images/notes/rc-plane-2-3.webp',
+            src: '/images/notes/rc-plane-2-4.webp',
             alt: '左へ傾いて旋回する機体',
             width: 1600,
             height: 1000,
@@ -76,12 +89,12 @@ export const projectNotes = [
       },
       {
         title: '全体と細部を行き来する',
-        body: '最後の「動かして見る」では、脚、3方向の舵、灯火をボタンで動かせます。「自由に回す」を押すと、ドラッグで好きな角度から眺められます。左右の翼が逆向きに動く様子を見比べてみてください。',
+        body: '最後の「動かして見る」では、脚、3方向の舵、灯火をボタンで動かせます。「部品に分ける」で中身を、「サメの口」で塗装の違いを見比べられます。「自由に回す」を押すと、ドラッグで好きな角度から眺められます。',
         visual: {
           kind: 'scene',
           image: {
-            src: '/images/notes/rc-plane-2-4.webp',
-            alt: '自由に動かせる最後の場面の機体',
+            src: '/images/notes/rc-plane-2-5.webp',
+            alt: 'サメの口を描いた、最後の場面の機体',
             width: 1600,
             height: 1000,
           },

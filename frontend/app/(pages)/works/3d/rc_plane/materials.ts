@@ -53,10 +53,11 @@ export function softboxes() {
       place(3, [az + 165, -26, 2.4], [3.2, 1.6], 1.3 * s.under * level);
       place(4, [az - 50, 38, 3], [1.8, 1.8], 6 * s.key * level);
     },
-    apply(material: T.MeshStandardMaterial) {
+    /** ghost は透かす量。1 で輪郭だけが残る */
+    apply(material: T.MeshStandardMaterial, ghost = { value: 0 }) {
       material.customProgramCacheKey = () => 'rc-plane-skin';
       material.onBeforeCompile = (shader) => {
-        Object.assign(shader.uniforms, uniforms);
+        Object.assign(shader.uniforms, uniforms, { ghost });
         shader.vertexShader = shader.vertexShader
           .replace(
             '#include <common>',
@@ -71,7 +72,7 @@ export function softboxes() {
             '#include <common>',
             `#include <common>
 varying vec3 worldP;
-uniform vec3 boxAt[${BOXES}]; uniform vec3 boxRight[${BOXES}]; uniform vec3 boxUp[${BOXES}]; uniform vec2 boxSize[${BOXES}]; uniform float boxPower[${BOXES}];`,
+uniform vec3 boxAt[${BOXES}]; uniform vec3 boxRight[${BOXES}]; uniform vec3 boxUp[${BOXES}]; uniform vec2 boxSize[${BOXES}]; uniform float boxPower[${BOXES}]; uniform float ghost;`,
           )
           .replace(
             '#include <opaque_fragment>',
@@ -80,6 +81,8 @@ uniform vec3 boxAt[${BOXES}]; uniform vec3 boxRight[${BOXES}]; uniform vec3 boxU
   vec3 eye = normalize(cameraPosition - worldP);
   vec3 ray = reflect(-eye, n);
   float fresnel = .045 + .955 * pow(1. - clamp(dot(n, eye), 0., 1.), 5.);
+  /** 翼の前の縁のように細いところは、映り込みが点々と光るので弱める */
+  float smoothness = 1. - smoothstep(.25, .9, length(fwidth(n)));
   vec3 coat = vec3(0.);
   vec3 body = vec3(0.);
   for (int i = 0; i < ${BOXES}; i++) {
@@ -94,7 +97,10 @@ uniform vec3 boxAt[${BOXES}]; uniform vec3 boxRight[${BOXES}]; uniform vec3 boxU
     coat += boxPower[i] * sharp.x * sharp.y;
     body += boxPower[i] * wide.x * wide.y;
   }
-  outgoingLight += vec3(.88, .94, 1.) * (coat * fresnel + body * (material.specularColor * .1 + diffuseColor.rgb * .05));
+  outgoingLight += vec3(.88, .94, 1.) * (coat * fresnel * smoothness + body * (material.specularColor * .1 + diffuseColor.rgb * .05));
+  float rimLine = pow(1. - clamp(abs(dot(n, eye)), 0., 1.), 2.);
+  outgoingLight += vec3(.35, .5, .62) * rimLine * ghost;
+  diffuseColor.a *= mix(1., .015 + .3 * rimLine, ghost);
 }
 #include <opaque_fragment>`,
           );
