@@ -10,9 +10,9 @@ import {
 import * as ar from '../app/(pages)/works/3d/ar400/timeline';
 import * as rc from '../app/(pages)/works/3d/rc_plane/timeline';
 
-for (const [name, timeline] of [
-  ['AR400', ar],
-  ['RC Plane 2', rc],
+for (const [name, timeline, scenes] of [
+  ['AR400', ar, 8],
+  ['RC Plane 2', rc, 9],
 ] as const) {
   test(
     name +
@@ -25,23 +25,24 @@ for (const [name, timeline] of [
         played: '0%',
       };
       const { chapters } = timeline;
+      const percent = (at: number) => ((at * 100) / scenes).toFixed(2) + '%';
       progress(input, chapters, 4, chapters[4]);
-      expect(input.played).toBe('50.00%');
+      expect(input.played).toBe(percent(4));
       const setProperty = vi.fn();
       input.track = { style: { setProperty } } as unknown as HTMLDivElement;
-      progress(input, chapters, 7, timeline.LENGTH);
-      progress(input, chapters, 7, timeline.LENGTH);
+      progress(input, chapters, scenes - 1, timeline.LENGTH);
+      progress(input, chapters, scenes - 1, timeline.LENGTH);
       progress(input, chapters, 1, (chapters[1] + chapters[2]) / 2);
       expect(setProperty.mock.calls).toEqual([
         ['--played', '100.00%'],
-        ['--played', '18.75%'],
+        ['--played', percent(1.5)],
       ]);
     },
   );
 
-  test(name + ' has a usable stop inside each of its eight scenes', () => {
+  test(name + ' has a usable stop inside each of its scenes', () => {
     const { chapters, stops, holds, LENGTH } = timeline;
-    expect(chapters).toHaveLength(8);
+    expect(chapters).toHaveLength(scenes);
     expect(stops.at(-1)).toBe(LENGTH);
     const starts = chapterStops(chapters, stops);
     expect(starts[0]).toBe(0);
@@ -72,7 +73,9 @@ for (const [name, timeline] of [
 }
 test('motion and effect both get a stop', () => {
   expect(rc.stops).toEqual(
-    expect.arrayContaining([4.25, 4.8, 5.45, 6.15, 6.8, 8.2, 8.85, 9.5, 10.2]),
+    expect.arrayContaining([
+      3.8, 4.55, 6.25, 6.8, 7.45, 8.15, 8.8, 10.2, 10.85, 11.5, 12.2,
+    ]),
   );
   expect(ar.stops).toEqual(
     expect.arrayContaining([

@@ -24,7 +24,7 @@ const symphony: WorkCard = {
 };
 
 const planeDescription =
-  '翼と胴体がつながるコンセプトRC機。脚を格納し、舵を動かして機体が傾く仕組みを試せます。';
+  '翼と胴体がつながる、3DプリントのRC機。中身を見たり、脚や舵を動かして飛ぶ仕組みを試せます。';
 
 const parts = new Map([
   [
